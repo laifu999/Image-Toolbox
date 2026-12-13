@@ -1,0 +1,39 @@
+# Local environments and settings
+.venv/
+venv/
+.env
+.env.*
+settings.ini
+settings.ini.*
+*.local.ini
+.idea/
+.vscode/
+*.lnk
+
+# Caches and temporary files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.log
+*.dmp
+*.tmp
+.image-toolbox-*.partial
+.image-toolbox-rename-*
+
+# Local photos and generated output. Only shipped artwork is tracked.
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[jJ][fF][iI][fF]
+*.[wW][eE][bB][pP]
+*.[bB][mM][pP]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+*.[iI][cC][oO]
+*.[gG][iI][fF]
+*.[aA][vV][iI][fF]
+!/assets/icons/icon.png
+!/assets/icons/icon.ico

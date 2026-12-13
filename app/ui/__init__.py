@@ -1,0 +1,1 @@
+"""Application windows and pages."""

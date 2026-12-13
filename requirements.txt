@@ -1,0 +1,4 @@
+# Widgets, SVG icons and Qt signals come from Essentials.
+PySide6_Essentials==6.10.2
+Pillow==13.0.0
+pillow-heif==1.9.0
