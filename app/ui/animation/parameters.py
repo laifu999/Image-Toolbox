@@ -214,6 +214,8 @@ class AnimationParameters(QWidget):
                 f"{LABELS.get(fmt, fmt)}　{result['width']} × {result['height']}　{result['frames']} 格\n"
                 f"實際片長 {timestamp(result['duration'] * 1000)}　{file_size(result['bytes'])}\n{plays}"
             )
+            if delta := result.get("quantization_ms"):
+                message += f"\nGIF 片長量化差異 {delta:+.3f} 毫秒"
             if stale:
                 message += "\n目前參數已變更，此處仍顯示上一次結果。"
         elif self.media.duration_ms is not None:

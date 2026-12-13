@@ -196,6 +196,8 @@ def convert(source,config,directory,token=None,progress=lambda *a:None):
         finally:writer.close()
     token.check()
     result = validate(output,plan,size,config.output_format,plays,config.output_format=="APNG" or config.output_format=="WebP" and config.settings.webp_mode=="Lossless",token,progress)
+    if config.output_format == "GIF":
+        result["quantization_ms"] = plan.quantization_ms
     result["pixel_aspect"] = float(pixel_aspect)
     result["pipeline"] = pipeline_stats
     if fingerprint(source.info.path,token) != source.signature:

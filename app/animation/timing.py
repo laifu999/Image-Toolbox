@@ -6,7 +6,8 @@ from .runtime import MediaError, Token, database, space_check
 
 
 class Plan:
-    def __init__(self, path):
+    def __init__(self, path, quantization_ms=0):
+        self.quantization_ms = quantization_ms
         self.path = str(path)
         self._count = None
 
@@ -114,6 +115,11 @@ def make_plan(source, config, directory, token=None):
                     unit = Fraction(1,100 if config.output_format == "GIF" else 1000)
                     boundary = round(cumulative/unit)*unit
                     actual = boundary-quantized
+                    # A clipped final sample can end on the preceding GIF tick.
+                    # Its entire interval is already covered to GIF precision.
+                    if (config.output_format == "GIF" and actual == 0 and out_index
+                            and cumulative == duration and (fps is None or delay < 1 / fps)):
+                        continue
                     maximum = 65535*unit if config.output_format == "GIF" else 16777215*unit
                     if not 0 < actual <= maximum:
                         raise MediaError(f"{config.output_format} cannot represent every requested frame delay. Choose another format, FPS or playback speed; no frames were dropped.")
@@ -133,4 +139,4 @@ def make_plan(source, config, directory, token=None):
                     raise MediaError("APNG exceeds its 32-bit frame-count limit.")
             elapsed += span
         db.execute("CREATE INDEX plan_source ON plan(source)")
-    return Plan(path), dims
+    return Plan(path, float((quantized - duration) * 1000)), dims

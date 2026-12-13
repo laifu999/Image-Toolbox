@@ -50,6 +50,23 @@ def test_reverse_trim_speed_and_custom_fps(real_source,tmp_path,format):
         assert decoded[0].getpixel((150,80))[1]>decoded[-1].getpixel((150,80))[1]
 
 
+@pytest.mark.parametrize("end_ms, expected_frames, expected_ms", [(2502, 95, 1580), (2503, 96, 1590)])
+def test_gif_trim_quantizes_only_the_partial_tail(tmp_path, end_ms, expected_frames, expected_ms):
+    video = make_video(tmp_path / "clip.mkv", rate=Fraction(60), count=180)
+    source = probe(video, tmp_path)
+    config = OutputConfiguration(str(video), "unused", "GIF", FormatSettings(fps="60 FPS"), 917, end_ms)
+    path, _, result = convert(source, config, tmp_path)
+    delays = [delay for _, delay in read_frames(path)]
+    assert len(delays) == expected_frames
+    assert min(delays) >= Fraction(1, 100)
+    assert sum(delays) * 1000 == expected_ms
+    assert result["quantization_ms"] == expected_ms - (end_ms - 917)
+    elapsed = Fraction(0)
+    for index, delay in enumerate(delays[:95], 1):
+        elapsed += delay
+        assert elapsed * 100 == round(Fraction(index * 100, 60))
+
+
 def test_gif_per_frame_and_representability(real_source,tmp_path):
     s = FormatSettings(palette="Per-Frame Palette",colors="16",dithering="None")
     folder = tmp_path/"per-frame"
