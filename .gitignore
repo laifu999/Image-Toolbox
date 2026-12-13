@@ -41,3 +41,9 @@ __pycache__/
 *.[aA][vV][iI][fF]
 !/assets/icons/icon.png
 !/assets/icons/icon.ico
+
+# Local build and output artifacts
+*.app/
+*.exe
+*.dmg
+ImageOutput/
