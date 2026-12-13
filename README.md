@@ -47,7 +47,7 @@ codesign --verify --deep --strict "dist/Image Toolbox.app"
 
 設定使用 ARM64 onedir bundle，預期在 `dist/Image Toolbox.app` 內包含 Python 執行環境、Qt plugins、Pillow、pillow-heif 與資源。Dock 圖示使用由已追蹤 PNG 生成的 `assets/icons/icon.icns`；需重建時執行 `.venv-macos/bin/python scripts/generate_macos_icon.py`。這是本機測試打包流程，對外發行的 Developer ID 簽署、公證及 Gatekeeper 驗收尚未進行。 [PyInstaller 打包設定](https://pyinstaller.org/en/stable/spec-files.html)
 
-在 macOS 27.0.1、ARM64 Python 3.11.18 上，61 項離屏回歸中 59 項通過，略過 2 項 Windows 專屬測試。通過的測試包含兩份真實 iPhone HEIC 樣本及異常退出後重新啟動。App 已通過 ARM64、ad hoc 簽章、離屏啟動與第二個程序轉送 HEIC 路徑的驗證。
+在 macOS 27.0.1、ARM64 Python 3.11.18 上，65 項離屏回歸中 63 項通過，略過 2 項 Windows 專屬測試。通過的測試包含兩份真實 iPhone HEIC 樣本、模擬拖入 Apple 增益圖 JPEG，以及異常退出後重新啟動。App 已通過 ARM64、ad hoc 簽章、離屏啟動與第二個程序轉送檔案路徑的驗證。
 
 **待 Mac 人工驗收**包括 Finder 雙擊啟動及拖曳匯入、原生剪貼簿、實體 Command／Delete、Retina 與繁中顯示、APFS 大小寫兩種卷與外接卷、長路徑，以及在未安裝 Python 的 Apple Silicon Mac 上執行。
 
@@ -91,7 +91,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\create_shortcu
 
 ### 來源相容性
 
-- HEIC／HEIF 預設輸出主影像，保留相容 ICC 並處理方向。含輔助影像時會註明捨棄內容，關閉「允許略過 HEIF 輔助影像」可略過此類檔案。有 SDR 主照片的增益圖 HEIC 直接使用該張 SDR 照片。
+- HEIC／HEIF 預設輸出主影像，保留相容 ICC 並處理方向。有 SDR 主照片的增益圖 HEIC 直接使用該張 SDR 照片。
+- 若 JPEG 內的第二張影像可確認為 Apple HDR 增益圖，「第一張」模式可轉換 SDR 主照片，並提示增益圖未保留。關閉「允許略過 HEIF／JPEG 輔助影像」可略過此類檔案。無法確認主影像的 MPO 與影像序列會略過。
 - 多影格、多頁來源可選擇第一張、指定一張或全部分開輸出。全部輸出會使用流水編號，原有動畫時序與封裝不會隨輸出保留。多尺寸 ICO 可選最大尺寸或指定方形尺寸。進度以來源檔案計數，結果預覽顯示該來源的第一份輸出。
 - 確認來源是 SDR 時，可開啟「SDR 16-bit 灰階轉 8-bit」，把無號 16-bit 灰階 PNG／TIFF 的完整色階縮放到 8-bit。PQ／HLG 等 HDR 主影像、其他無法可靠處理的高位元深度格式及超過 6,400 萬像素的來源會顯示原因。HDR 色調映射不在本階段範圍。
 - PNG、JPG、WebP、TIFF、HEIC／HEIF 可保留適用的 ICC 及 EXIF。BMP 與 ICO 不寫入這兩種中繼資料。轉換會重新建立目標格式的中繼資料結構，來源縮圖、其他中繼資料及廠商專屬欄位的完整往返不在支援範圍。

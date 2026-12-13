@@ -6,10 +6,13 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import pillow_heif
-from PIL import Image, ImageCms, PngImagePlugin
+from PIL import Image, ImageChops, ImageCms, PngImagePlugin
+
+from gain_map_fixture import APPLE_GAIN_MAP_XMP, write_gain_map_jpeg
 
 from app.core.codecs import output_formats, read_codecs
 from app.core.conversion import ICO_SIZES, ConversionOptions, convert_image
+from app.core.images import open_image
 from app.core.paths import save_unique
 
 
@@ -89,6 +92,62 @@ class ConversionTests(unittest.TestCase):
             self.assertEqual(rotated.size, (46, 82))
         with Image.open(self.convert(baked, "PNG")) as result:
             self.assertEqual(result.size, (46, 82))
+
+    def test_apple_gain_map_jpeg_outputs_only_the_oriented_sdr_base(self):
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        source = write_gain_map_jpeg(self.root / "匯出相片.JPG", icc_profile=profile)
+        original = source.read_bytes()
+        with open_image(source) as base:
+            self.assertEqual((base.format, base.n_frames), ("MPO", 2))
+            with base.transpose(Image.Transpose.ROTATE_270) as expected:
+                for format, codec in (("PNG", "PNG"), ("JPG", "JPEG")):
+                    result = convert_image(source, ConversionOptions(format, self.output))
+                    self.assertEqual((result.status, result.output_count), ("success", 1), result)
+                    self.assertIn("未保留 HDR 增益圖", result.message)
+                    with Image.open(result.output) as output:
+                        self.assertEqual((output.format, output.mode, output.size), (codec, "RGB", (48, 64)))
+                        self.assertEqual(output.info["icc_profile"], profile)
+                        self.assertEqual(output.getexif()[271], "Primary fixture")
+                        self.assertNotIn(274, output.getexif())
+                        if format == "PNG":
+                            self.assertIsNone(ImageChops.difference(output, expected).getbbox())
+        with Image.open(self.convert(source, "PNG", auto_orient=False)) as raw:
+            self.assertEqual(raw.size, (64, 48))
+            self.assertEqual(raw.getexif()[274], 6)
+        self.assertEqual(source.read_bytes(), original)
+
+    def test_mpo_without_identified_sdr_base_or_with_unwanted_loss_is_skipped(self):
+        primary_hdr_xmp = b'<x xmlns:hdrgm="http://ns.adobe.com/hdr-gain-map/1.0/" hdrgm:BaseRenditionIsHDR="True"/>'
+        cases = (
+            ({"auxiliary_xmp": None}, {}, "無法確認 MPO"),
+            ({"auxiliary_xmp": None, "base_xmp": APPLE_GAIN_MAP_XMP}, {}, "無法確認 MPO"),
+            ({"auxiliary_xmp": APPLE_GAIN_MAP_XMP.replace(b"131072", b"196608")}, {}, "無法確認 MPO"),
+            ({"base_xmp": primary_hdr_xmp}, {}, "HDR 色彩"),
+            ({}, {"heif_primary": False}, "含 JPEG HDR 增益圖"),
+            ({}, {"frames": "all"}, "請選擇第一張"),
+            ({}, {"frames": "index", "frame_index": 2}, "請選擇第一張"),
+        )
+        for fixture, options, reason in cases:
+            with self.subTest(fixture=fixture, options=options):
+                path = write_gain_map_jpeg(self.root / "多圖片.jpg", **fixture)
+                result = convert_image(path, ConversionOptions("PNG", self.output, **options))
+                self.assertEqual(result.status, "skipped", result)
+                self.assertIn(reason, result.message)
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_heif_sequence_mime_keeps_the_conversion_guard(self):
+        source = self.image("影像序列.heic", format="HEIF", size=(64, 48))
+        data = source.read_bytes()
+        self.assertEqual(data[4:12], b"ftypheic")
+        # Construct a sequence-branded container with a decodable still image.
+        source.write_bytes(data[:8] + b"hevc" + data[12:])
+        with open_image(source) as image:
+            self.assertEqual(image.custom_mimetype, "image/heic-sequence")
+            image.load()
+        result = convert_image(source, ConversionOptions("PNG", self.output))
+        self.assertEqual(result.status, "skipped", result)
+        self.assertIn("影像序列", result.message)
+        self.assertEqual(list(self.output.iterdir()), [])
 
     def test_png_jpg_webp_and_large_image(self):
         png = self.image("大尺寸.png", size=(5000, 3000), color=(84, 127, 154))

@@ -15,6 +15,8 @@ from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 
+from gain_map_fixture import write_gain_map_jpeg
+
 from app.application import configure_application
 from app.config.metrics import ZOOM_LEVELS
 from app.config.settings import Settings
@@ -463,6 +465,38 @@ class InterfaceTests(unittest.TestCase):
         self.assertTrue(drop.isAccepted())
         self.assertFalse(target.property("dragging"))
         self.assertEqual(page.files.model.entries[0].path, image)
+
+    def test_dropped_gain_map_jpeg_and_original_heic_preview_and_convert(self):
+        page = self.open_page("convert")
+        original = self.root / "原始相片.heic"
+        with Image.new("RGB", (64, 48), "blue") as photo:
+            photo.save(original, format="HEIF")
+        drop_directory = self.root / "拖曳替代檔"
+        drop_directory.mkdir()
+        rendered = write_gain_map_jpeg(drop_directory / "相片.JPG")
+        self.assertEqual(page.files.import_files([str(original)]), 1)
+
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(str(rendered))])
+        target = page.files.drop_zone
+        action = Qt.DropAction.CopyAction
+        enter = QDragEnterEvent(QPoint(10, 10), action, mime, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        drop = QDropEvent(QPointF(10, 10), action, mime, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        self.app.sendEvent(target, enter)
+        self.app.sendEvent(target, drop)
+        self.assertTrue(drop.isAccepted())
+        self.assertEqual([entry.path for entry in page.files.model.entries], [original, rendered])
+        page.files.table.selectRow(1)
+        self.wait_for(lambda: page.preview.source_size.toTuple() == (48, 64)
+                      and not page.preview.canvas.image.isNull())
+
+        page.parameters.format.setCurrentText("PNG")
+        page.output.set_path(str(self.root))
+        page.output.start.click()
+        self.wait_for(lambda: page.batch is None and page.output.progress.value() == 2)
+        self.assertEqual([entry.status for entry in page.files.model.entries], ["成功", "成功"])
+        with Image.open(self.root / "相片.png") as exported:
+            self.assertEqual(exported.size, (48, 64))
 
     def test_rename_preview(self):
         paths = [str(self.image(name)) for name in ("a.png", "b.png", "c.png")]

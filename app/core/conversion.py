@@ -13,7 +13,7 @@ from app.core.compression import CompressionSpec, compress_to
 from app.core.errors import ConversionCancelled, ConversionSkipped, ProcessingFailure, failure_reason
 from app.core.images import (
     check_hdr, check_preservation, exif_bytes, grayscale_8bit, has_auxiliary_images, icon_pixels,
-    image_orientation, open_image, orient_pixels, prepare_pixels,
+    image_orientation, is_apple_gain_map_mpo, open_image, orient_pixels, prepare_pixels,
 )
 from app.core.paths import save_unique
 from app.core.geometry import ResizeSpec, resize_image
@@ -103,8 +103,12 @@ def select_images(image, options):
             raise ProcessingFailure("ICO 沒有指定的來源尺寸。")
         notes = [f"讀取 {selected[0]} × {selected[1]} 的 ICO，其他尺寸未保留"] if len(variants) > 1 else []
         return (0,), selected, notes
-    if image.format == "MPO" or (getattr(image, "custom_mimetype", None) or "").endswith("-sequence"):
-        raise ConversionSkipped("來源可能含 HDR 增益圖、立體影像或影片序列，無法可靠分離照片。")
+    if image.format == "MPO":
+        if options.frames != "first":
+            raise ConversionSkipped("MPO 僅可輸出已確認的 SDR 主影像，請選擇第一張。")
+        return (0,), None, []
+    if (getattr(image, "custom_mimetype", None) or "").endswith("-sequence"):
+        raise ConversionSkipped("來源為影像序列，無法可靠分離靜態照片。")
     count = getattr(image, "n_frames", 1)
     offset = int(count > 1 and image.format == "PNG" and bool(image.info.get("default_image")))
     frames = range(offset, count)
@@ -137,13 +141,21 @@ def convert_frame(path, stem, frame, variant, options, selection_notes, cancelle
         with ExitStack() as stack:
             own = stack.enter_context
             container = own(open_image(path))
+            notes = list(selection_notes)
             if variant:
                 original = own(container.ico.getimage(variant))
+            elif container.format == "MPO":
+                if not is_apple_gain_map_mpo(container):
+                    raise ConversionSkipped("無法確認 MPO 的 SDR 主影像，已略過以保留 HDR 或立體影像。")
+                if not options.heif_primary:
+                    raise ConversionSkipped("含 JPEG HDR 增益圖，請允許略過輔助影像。")
+                # Reopen the same stream so auxiliary XMP and EXIF cannot carry over to the primary JPEG.
+                original = own(open_image(container.fp))
+                notes.append("僅輸出 SDR 主影像，未保留 HDR 增益圖")
             else:
                 original = container
                 if original.tell() != frame:
                     original.seek(frame)
-            notes = list(selection_notes)
             if has_auxiliary_images(original):
                 if not options.heif_primary:
                     raise ConversionSkipped("含 HEIF 輔助影像，請允許只輸出主影像或選取的照片。")

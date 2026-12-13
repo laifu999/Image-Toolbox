@@ -20,7 +20,7 @@ class ConvertParameters(Parameters):
         self.exif = self.choice("exif", "EXIF 資訊", ("保留 EXIF 資訊", "移除 EXIF 資訊"))
         self.transparency = self.choice("transparency", "透明背景填色", ("填入白色", "填入黑色"))
         self.section("來源相容性")
-        self.check("primary", "允許略過 HEIF 輔助影像", True)
+        self.check("primary", "允許略過 HEIF／JPEG 輔助影像", True)
         self.frame_mode = self.choice("frames", "多影格／多頁來源", ("第一張（HEIF 主影像）", "指定影格／頁面", "全部分開輸出"))
         self.frame_index = self.number("frame_index", "影格／頁碼（從 1 開始）", 1, 1, 1000000)
         self.number("ico_source", "ICO 來源尺寸（px）", 0, 0, 256).setSpecialValueText("最大尺寸")
