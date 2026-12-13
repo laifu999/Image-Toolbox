@@ -133,6 +133,7 @@ class LatestWorker:
             self.condition.notify()
         if self.thread is not None:
             self.thread.join()
+        self.handler = None  # Release the controller's bound method after the worker is joined.
 
 
 class FrameCache:
@@ -160,7 +161,8 @@ class FrameCache:
 def qimage(image):
     if image.mode != "RGBA":
         image = image.convert("RGBA")
-    return QImage(image.tobytes(), image.width, image.height, QImage.Format.Format_RGBA8888).copy()
+    pixels = image.tobytes()
+    return QImage(pixels, image.width, image.height, QImage.Format.Format_RGBA8888).copy()
 
 
 def config_key(config):
