@@ -47,3 +47,6 @@ __pycache__/
 *.exe
 *.dmg
 ImageOutput/
+
+# Locally installed FFmpeg and FFprobe
+/.media-tools/
