@@ -220,6 +220,18 @@ def test_export_race_gets_unique_names_and_cancel_drops_partial(tmp_path, monkey
     assert not list(tmp_path.glob(".image-toolbox-*.partial"))
 
 
+def test_auto_numbering_keeps_a_maximum_length_name_publishable(tmp_path):
+    source = tmp_path / "source.mkv"
+    verified = tmp_path / "preview.webp"
+    source.write_bytes(b"source")
+    verified.write_bytes(b"verified")
+    requested = tmp_path / ("x" * 250 + ".webp")
+    requested.write_bytes(b"existing")
+    saved = export_artifact(verified, requested, source)
+    assert len(saved.name) == 255 and saved.name.endswith("_1.webp")
+    assert saved.read_bytes() == b"verified" and requested.read_bytes() == b"existing"
+
+
 def test_resize_lock_uses_display_aspect_and_gif_presets():
     info = MediaInfo(width=720, height=480, display_aspect=16 / 9)
     settings = FormatSettings(resolution="Custom")

@@ -1,0 +1,188 @@
+{
+  "platform": "Windows-10-10.0.26200-SP0",
+  "architecture": "AMD64",
+  "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.11.9",
+  "packages": {
+    "PySide6-Essentials": "6.10.2",
+    "shiboken6": "6.10.2",
+    "Pillow": "13.0.0",
+    "pillow-heif": "1.9.0"
+  },
+  "git_revision": "d7da6872525ae81c94bb86cf5591cb02fef33bbd",
+  "corpus": {
+    "sha256": "dc1632fbe0c3969ad147e94db863e555df871e83ec92b67299b03303d21be3eb",
+    "jpeg_count": 24,
+    "12mp_count": 6
+  },
+  "runs": [
+    {
+      "idle_seconds": 5.000998,
+      "idle_cpu_pct_one_core": 0.0,
+      "working_set_mib": 89.34765625,
+      "private_commit_mib": 57.26171875,
+      "import_ms": 9.5116,
+      "import_to_preview_ms": 149.6341,
+      "new_12mp_previews_ms": [
+        149.9013,
+        148.5402,
+        138.3019,
+        138.48,
+        132.1004
+      ],
+      "cached_12mp_previews_ms": [
+        1.1176,
+        0.6522,
+        0.4702,
+        0.3621
+      ],
+      "batch_webp_s": 16.0229267,
+      "startup_ms": 794.5158
+    },
+    {
+      "idle_seconds": 5.0000522,
+      "idle_cpu_pct_one_core": 0.31249673753406015,
+      "working_set_mib": 89.3828125,
+      "private_commit_mib": 57.30078125,
+      "import_ms": 9.8326,
+      "import_to_preview_ms": 137.0408,
+      "new_12mp_previews_ms": [
+        155.6403,
+        160.1421,
+        148.788,
+        164.7014,
+        146.491
+      ],
+      "cached_12mp_previews_ms": [
+        1.0693,
+        0.7862,
+        0.5977,
+        0.4326
+      ],
+      "batch_webp_s": 15.8609384,
+      "startup_ms": 716.6537
+    },
+    {
+      "idle_seconds": 5.0011175,
+      "idle_cpu_pct_one_core": 0.31243017185659006,
+      "working_set_mib": 89.39453125,
+      "private_commit_mib": 57.3125,
+      "import_ms": 9.5989,
+      "import_to_preview_ms": 129.9684,
+      "new_12mp_previews_ms": [
+        130.4522,
+        128.3222,
+        126.9013,
+        125.0834,
+        127.9098
+      ],
+      "cached_12mp_previews_ms": [
+        0.6055,
+        0.4606,
+        0.3672,
+        0.4991
+      ],
+      "batch_webp_s": 15.1860975,
+      "startup_ms": 724.9916
+    },
+    {
+      "idle_seconds": 5.0009098,
+      "idle_cpu_pct_one_core": 0.31244314784481814,
+      "working_set_mib": 90.1015625,
+      "private_commit_mib": 58.14453125,
+      "import_ms": 10.3309,
+      "import_to_preview_ms": 127.3831,
+      "new_12mp_previews_ms": [
+        132.581,
+        129.1396,
+        127.7392,
+        129.8325,
+        136.5609
+      ],
+      "cached_12mp_previews_ms": [
+        0.6536,
+        0.4023,
+        0.4998,
+        0.5221
+      ],
+      "batch_webp_s": 15.1399165,
+      "startup_ms": 691.326
+    },
+    {
+      "idle_seconds": 5.0009721,
+      "idle_cpu_pct_one_core": 0.312439255559934,
+      "working_set_mib": 89.53125,
+      "private_commit_mib": 57.453125,
+      "import_ms": 9.4699,
+      "import_to_preview_ms": 132.2412,
+      "new_12mp_previews_ms": [
+        130.0239,
+        127.069,
+        127.9071,
+        125.0455,
+        130.6921
+      ],
+      "cached_12mp_previews_ms": [
+        0.6889,
+        0.4715,
+        0.3476,
+        0.389
+      ],
+      "batch_webp_s": 14.9853795,
+      "startup_ms": 701.6245
+    }
+  ],
+  "summary": {
+    "idle_seconds": {
+      "median": 5.0009721,
+      "min": 5.0000522,
+      "max": 5.0011175
+    },
+    "idle_cpu_pct_one_core": {
+      "median": 0.312439255559934,
+      "min": 0.0,
+      "max": 0.31249673753406015
+    },
+    "working_set_mib": {
+      "median": 89.39453125,
+      "min": 89.34765625,
+      "max": 90.1015625
+    },
+    "private_commit_mib": {
+      "median": 57.3125,
+      "min": 57.26171875,
+      "max": 58.14453125
+    },
+    "import_ms": {
+      "median": 9.5989,
+      "min": 9.4699,
+      "max": 10.3309
+    },
+    "import_to_preview_ms": {
+      "median": 132.2412,
+      "min": 127.3831,
+      "max": 149.6341
+    },
+    "new_12mp_previews_ms": {
+      "median": 130.6921,
+      "min": 125.0455,
+      "max": 164.7014
+    },
+    "cached_12mp_previews_ms": {
+      "median": 0.49945,
+      "min": 0.3476,
+      "max": 1.1176
+    },
+    "batch_webp_s": {
+      "median": 15.1860975,
+      "min": 14.9853795,
+      "max": 16.0229267
+    },
+    "startup_ms": {
+      "median": 716.6537,
+      "min": 691.326,
+      "max": 794.5158
+    }
+  }
+}

@@ -7,9 +7,10 @@ from pathlib import Path
 import shutil
 import struct
 import os
+import sys
 
 from PIL import Image,features
-from app.core.paths import save_unique
+from app.core.paths import save_new
 from .models import FORMATS, valid_output_name
 from .runtime import MediaError, Token, run, space_check
 from .source import VideoReader, fingerprint, process_image, validate_color
@@ -250,8 +251,22 @@ def export_artifact(artifact, destination, source_path, token=None, progress=lam
         if copied.digest() != digest.digest() or done != size * 2:
             raise MediaError("Export copy verification failed.")
 
+    def filename(index):
+        if index == 0:
+            return destination.name
+        trailer = f"_{index}{destination.suffix}"
+        if os.name == "nt":
+            encoding, limit = "utf-16-le", 510
+        else:
+            encoding, limit = sys.getfilesystemencoding(), os.pathconf(destination.parent, "PC_NAME_MAX")
+        stem = destination.stem.encode(encoding)
+        if limit > 0:
+            remaining = max(0, limit - len(trailer.encode(encoding)))
+            stem = stem[:remaining]
+        return stem.decode(encoding, errors="ignore") + trailer
+
     progress("Saving file", 0, size * 2)
-    published, _, _ = save_unique(destination.parent, destination.stem, destination.suffix,
-                                   copy_verified, check_publish)
+    published, _, _ = save_new(destination.parent, filename, copy_verified, check_publish,
+                               number_on_conflict=True)
     progress("Saving file", size * 2, size * 2)
     return published
