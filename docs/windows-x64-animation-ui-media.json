@@ -1,0 +1,211 @@
+{
+  "git_revision": "5322d879816f310214c7d3994f7d4d0744bb7cd2",
+  "corpus": {
+    "sha256": "9443015e4c6faf9d3560cc49321e2a8a43936a6101fe23d5689a3277bc9dffe2",
+    "size": "320x180",
+    "fps": 30,
+    "frames": 60
+  },
+  "runs": [
+    {
+      "image_only": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 86.27734375,
+        "private_commit_mib": 54.4296875
+      },
+      "enter_page_ms": 259.3068999995012,
+      "empty_animation": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 100.82421875,
+        "private_commit_mib": 66.06640625
+      },
+      "open_to_preview_ms": 364.4313000040711,
+      "loaded_source": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 131.2265625,
+        "private_commit_mib": 96.1796875
+      },
+      "GIF_preview_s": 0.7300476000018534,
+      "GIF_reused_export_s": 0.017000600004394073,
+      "APNG_preview_s": 0.20593209999788087,
+      "APNG_reused_export_s": 0.01558610000211047,
+      "WebP_preview_s": 0.22259409999969648,
+      "WebP_reused_export_s": 0.01461639999615727,
+      "release_ms": 43.35439999704249,
+      "after_release": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 124.9609375,
+        "private_commit_mib": 88.953125
+      }
+    },
+    {
+      "image_only": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 86.6328125,
+        "private_commit_mib": 54.7421875
+      },
+      "enter_page_ms": 256.81230000191135,
+      "empty_animation": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 100.73828125,
+        "private_commit_mib": 65.89453125
+      },
+      "open_to_preview_ms": 337.4407000010251,
+      "loaded_source": {
+        "cpu_pct_one_core": 1.04470410904083,
+        "working_set_mib": 131.3515625,
+        "private_commit_mib": 96.2578125
+      },
+      "GIF_preview_s": 0.6728835999965668,
+      "GIF_reused_export_s": 0.013247499999124557,
+      "APNG_preview_s": 0.22064300000056392,
+      "APNG_reused_export_s": 0.017047099994670134,
+      "WebP_preview_s": 0.2406665999951656,
+      "WebP_reused_export_s": 0.015832099998078775,
+      "release_ms": 51.91239999840036,
+      "after_release": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 124.98046875,
+        "private_commit_mib": 88.95703125
+      }
+    },
+    {
+      "image_only": {
+        "cpu_pct_one_core": 0.0,
+        "working_set_mib": 86.35546875,
+        "private_commit_mib": 54.5234375
+      },
+      "enter_page_ms": 259.8121999981231,
+      "empty_animation": {
+        "cpu_pct_one_core": 1.0355894823872094,
+        "working_set_mib": 100.83984375,
+        "private_commit_mib": 66.0390625
+      },
+      "open_to_preview_ms": 343.82750000077067,
+      "loaded_source": {
+        "cpu_pct_one_core": 3.140444707072996,
+        "working_set_mib": 131.32421875,
+        "private_commit_mib": 96.21484375
+      },
+      "GIF_preview_s": 0.7582167000000481,
+      "GIF_reused_export_s": 0.016564799996558577,
+      "APNG_preview_s": 0.22139250000327593,
+      "APNG_reused_export_s": 0.017602700005227234,
+      "WebP_preview_s": 0.23880469999858178,
+      "WebP_reused_export_s": 0.016158300000824966,
+      "release_ms": 45.00700000062352,
+      "after_release": {
+        "cpu_pct_one_core": 1.0409979989503426,
+        "working_set_mib": 125.078125,
+        "private_commit_mib": 89.0234375
+      }
+    }
+  ],
+  "summary": {
+    "image_only.cpu_pct_one_core": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "image_only.working_set_mib": {
+      "median": 86.35546875,
+      "min": 86.27734375,
+      "max": 86.6328125
+    },
+    "image_only.private_commit_mib": {
+      "median": 54.5234375,
+      "min": 54.4296875,
+      "max": 54.7421875
+    },
+    "enter_page_ms": {
+      "median": 259.3068999995012,
+      "min": 256.81230000191135,
+      "max": 259.8121999981231
+    },
+    "empty_animation.cpu_pct_one_core": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 1.0355894823872094
+    },
+    "empty_animation.working_set_mib": {
+      "median": 100.82421875,
+      "min": 100.73828125,
+      "max": 100.83984375
+    },
+    "empty_animation.private_commit_mib": {
+      "median": 66.0390625,
+      "min": 65.89453125,
+      "max": 66.06640625
+    },
+    "open_to_preview_ms": {
+      "median": 343.82750000077067,
+      "min": 337.4407000010251,
+      "max": 364.4313000040711
+    },
+    "loaded_source.cpu_pct_one_core": {
+      "median": 1.04470410904083,
+      "min": 0.0,
+      "max": 3.140444707072996
+    },
+    "loaded_source.working_set_mib": {
+      "median": 131.32421875,
+      "min": 131.2265625,
+      "max": 131.3515625
+    },
+    "loaded_source.private_commit_mib": {
+      "median": 96.21484375,
+      "min": 96.1796875,
+      "max": 96.2578125
+    },
+    "GIF_preview_s": {
+      "median": 0.7300476000018534,
+      "min": 0.6728835999965668,
+      "max": 0.7582167000000481
+    },
+    "GIF_reused_export_s": {
+      "median": 0.016564799996558577,
+      "min": 0.013247499999124557,
+      "max": 0.017000600004394073
+    },
+    "APNG_preview_s": {
+      "median": 0.22064300000056392,
+      "min": 0.20593209999788087,
+      "max": 0.22139250000327593
+    },
+    "APNG_reused_export_s": {
+      "median": 0.017047099994670134,
+      "min": 0.01558610000211047,
+      "max": 0.017602700005227234
+    },
+    "WebP_preview_s": {
+      "median": 0.23880469999858178,
+      "min": 0.22259409999969648,
+      "max": 0.2406665999951656
+    },
+    "WebP_reused_export_s": {
+      "median": 0.015832099998078775,
+      "min": 0.01461639999615727,
+      "max": 0.016158300000824966
+    },
+    "release_ms": {
+      "median": 45.00700000062352,
+      "min": 43.35439999704249,
+      "max": 51.91239999840036
+    },
+    "after_release.cpu_pct_one_core": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 1.0409979989503426
+    },
+    "after_release.working_set_mib": {
+      "median": 124.98046875,
+      "min": 124.9609375,
+      "max": 125.078125
+    },
+    "after_release.private_commit_mib": {
+      "median": 88.95703125,
+      "min": 88.953125,
+      "max": 89.0234375
+    }
+  }
+}

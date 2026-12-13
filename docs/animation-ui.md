@@ -21,4 +21,6 @@ $env:QT_QPA_PLATFORM = 'offscreen:configfile=tests/offscreen.json'
 
 iPhone 測試樣本環境變數與來源見 [跨平台基線](windows-cross-platform-baseline.md)。一般圖片工作量沿用 `scripts/windows_baseline.py`。另可執行 `scripts/windows_animation_ui.py --runs 3`，測量進頁、讀取固定影片、匯出及釋放會話前後的 Windows 程序資源。
 
+整合後的回歸、Windows 崩潰排查及前後效能數據見 [Windows x64 動圖頁面整合驗證](windows-animation-ui-validation.md)。
+
 Apple Silicon 的原生影片工具、Finder／瀏覽器動作、實體高 DPI 及原生全螢幕行為需在實機驗收。macOS 13 仍提供一般圖片工具，動圖需要 macOS 14 以上。

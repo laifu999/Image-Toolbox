@@ -3,8 +3,10 @@ from dataclasses import replace
 import logging
 from pathlib import Path
 from threading import Event, enumerate as threads
+from weakref import ref
 
 import pytest
+from PySide6.QtCore import QObject
 from app.animation import controller, dependencies
 from app.animation.animation import read_frames
 from app.animation.controller import LatestWorker, MediaBackend, ThumbnailRequest
@@ -142,6 +144,29 @@ def test_latest_worker_replaces_queued_seek_requests():
     finally:
         release_first.set()
         worker.close()
+
+
+def test_joined_worker_releases_qt_receiver(qapp):
+    class Receiver(QObject):
+        def __init__(self):
+            super().__init__()
+            self.done = Event()
+
+        def handle(self, _ticket, _value):
+            self.done.set()
+
+    receiver = Receiver()
+    reference = ref(receiver)
+    worker = LatestWorker("ReleaseReceiverTest", receiver.handle, logging.getLogger(__name__))
+    try:
+        worker.submit(None)
+        assert receiver.done.wait(5)
+    finally:
+        worker.close()
+
+    assert not worker.thread.is_alive()
+    del receiver
+    assert reference() is None
 
 
 def test_cancelled_controller_cleans_failed_work_and_closes_log(tmp_path, qtbot, monkeypatch):
