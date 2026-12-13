@@ -297,3 +297,43 @@ def test_shortcuts_and_output_actions_remain_in_the_main_window(window, qtbot, t
     for item in page.output.result_actions.menu().actions():
         item.trigger()
     assert actions == [(result, "file"), (result, "browser"), (result, "reveal")]
+
+
+def test_playback_coalesces_ticks_but_seek_supersedes_pending_pair(window, qtbot, tmp_path, monkeypatch):
+    page = enter(window)
+    opened(page, make_video(tmp_path / "clock.mkv", count=30), qtbot)
+    qtbot.waitUntil(lambda: not page.frame_pending)
+    requests = []
+    monkeypatch.setattr(page.service, "request_frame", lambda *args: requests.append(args))
+    page.state.toggle_play()
+    page.state.timer.stop()
+    for _ in range(3):
+        page.state.advance(16)
+    assert [request[0] for request in requests] == [16]
+    page.service.events.frameLocated.emit(page.frame_ticket, 0)
+    assert [request[0] for request in requests] == [16, 48]
+    page.state.advance(16)
+    page.state.seek(500)
+    assert requests[-1][0] == 500
+    assert page.next_position is None
+
+
+@pytest.mark.parametrize("fmt", ["GIF", "APNG", "WebP"])
+def test_preview_speed_independent_of_encoded_delays(window, qtbot, tmp_path, fmt):
+    page = enter(window)
+    opened(page, make_video(tmp_path / "speed.mkv", count=30), qtbot)
+    select(page.parameters.fields["format"], fmt)
+    page.state.set_speed(.5)
+    assert page.configuration().settings.playback_speed == 1
+    for fps, speed in ((15, .5), (60, 1), (30, 2)):
+        select(page.parameters.fields["fps"], f"{fps} FPS")
+        select(page.parameters.fields["speed"], f"{speed}x")
+        assert page.state.preview_speed == .5
+        with qtbot.waitSignal(page.service.events.completed, timeout=15_000) as signal:
+            page.output.preview.click()
+        qtbot.waitUntil(lambda: not page.busy)
+        delays = [float(delay) for _, delay in read_frames(signal.args[1].path)]
+        assert len(delays) == round(fps / speed)
+        assert sum(delays) == pytest.approx(1 / speed, abs=.001)
+        if fmt == "GIF" and fps == 60:
+            assert set(delays) == {.01, .02}

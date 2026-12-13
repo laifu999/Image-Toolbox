@@ -90,7 +90,7 @@ class AnimationParameters(QWidget):
         self.connect_field("reverse", basic.check("reverse", "倒放"))
         self.add(basic, "loop", "輸出循環", choices(("Infinite", "Play Once", "Custom")))
         self.add(basic, "loop_count", "總播放次數", spin(1, 1, 999999))
-        self.hint = label("GIF 以 10 毫秒為時間單位，過高的 FPS 或倍速可能無法輸出。", "muted", True)
+        self.hint = label("GIF 以 10 毫秒為單位。部分播放器會延長短影格，造成慢播。可選 30 FPS 保留片長，或改用 APNG。", "muted", True)
         basic.form.addWidget(self.hint)
         self.gif_fields = (
             self.add(advanced, "gif_quality", "GIF 畫質", choices(("Maximum Quality", "Standard Quality", "Custom"))),
@@ -183,7 +183,10 @@ class AnimationParameters(QWidget):
         self.advanced.show_fields(fmt == "APNG", *self.png_fields)
         self.advanced.show_fields(fmt == "WebP", *self.webp_fields)
         self.advanced.show_fields(fmt == "WebP" and settings.webp_mode == "Lossy", self.webp_quality)
-        self.hint.setVisible(fmt == "GIF" and (target_fps(settings, self.media) or 0) > 30)
+        rate = target_fps(settings, self.media) or 0
+        if settings.fps == "Original":
+            rate *= settings.playback_speed
+        self.hint.setVisible(fmt == "GIF" and rate > 30)
 
     def set_media(self, media):
         self.media = media

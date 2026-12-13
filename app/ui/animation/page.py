@@ -37,6 +37,8 @@ class AnimationPage(QWidget):
         self.dependency_error = ""
         self.source_generation = None
         self.frame_ticket = 0
+        self.frame_pending = False
+        self.next_position = None
         self.artifact = None
         self.export_path = None
         self.demo = False
@@ -116,7 +118,7 @@ class AnimationPage(QWidget):
         self.fullscreen.clicked.connect(self.toggle_fullscreen)
         self.preview.fileDropped.connect(self.load_source)
         self.timeline.canvas.thumbnailRequested.connect(self.request_thumbnails)
-        self.state.positionChanged.connect(self.request_frame)
+        self.state.positionChanged.connect(self.position_changed)
         self.state.rangeChanged.connect(self.refresh_settings)
         self.state.preferencesChanged.connect(self.save_transport)
         self.parameters.changed.connect(self.parameters_changed)
@@ -229,6 +231,8 @@ class AnimationPage(QWidget):
         self.refresh_controls()
 
     def reset_source_ui(self, reading=False):
+        self.frame_pending = False
+        self.next_position = None
         self.source_generation = None
         self.frame_ticket += 1
         self.state.set_source()
@@ -346,8 +350,17 @@ class AnimationPage(QWidget):
         if self.current_signal():
             self.timeline.canvas.set_thumbnails(ticket, frames)
 
+    def position_changed(self, position):
+        # Let a slow pair finish. Keep just the newest clock tick while decoding.
+        if self.state.playing and self.frame_pending and self.state.frame_override is None:
+            self.next_position = position
+        else:
+            self.request_frame(position)
+
     def request_frame(self, position):
+        self.next_position = None
         if self.active and self.service is not None and self.state.loaded:
+            self.frame_pending = True
             self.frame_ticket += 1
             self.service.request_frame(position, self.frame_ticket, self.artifact is not None and not self.stale,
                                        self.state.frame_override)
@@ -369,6 +382,9 @@ class AnimationPage(QWidget):
     def frame_located(self, ticket, index):
         if self.current_signal() and ticket == self.frame_ticket:
             self.timeline.set_frame(index)
+            self.frame_pending = False
+            if self.next_position is not None:
+                self.request_frame(self.next_position)
 
     @property
     def busy(self):
@@ -519,6 +535,8 @@ class AnimationPage(QWidget):
     @Slot(str)
     def preview_failed(self, message):
         if self.current_signal():
+            self.frame_pending = False
+            self.next_position = None
             self.preview.views[1].set_notice(media_error(message))
 
     def output_action(self, action):

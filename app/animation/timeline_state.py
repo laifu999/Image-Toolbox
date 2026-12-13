@@ -32,7 +32,12 @@ class TimelineState(QObject):
         self.timer = QTimer(self)
         self.timer.setInterval(16)
         self.elapsed = QElapsedTimer()
-        self.timer.timeout.connect(lambda: self.advance(self.elapsed.restart()))
+        self.timer.timeout.connect(self._tick)
+
+    def _tick(self):
+        now = self.elapsed.nsecsElapsed()
+        self.advance((now - self._last_tick_ns) / 1_000_000)
+        self._last_tick_ns = now
 
     loaded = property(lambda self: self.duration > 0)
     selected_duration = property(lambda self: self.end - self.start)
@@ -116,6 +121,7 @@ class TimelineState(QObject):
             if not start <= self.position < end:
                 self.set_position(start)
             self.playing = True
+            self._last_tick_ns = 0
             self.elapsed.start()
             self.timer.start()
             self.playbackChanged.emit()

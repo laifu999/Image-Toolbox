@@ -384,7 +384,7 @@ class MediaBackend(QObject):
     def _drop_output(self):
         if self.output_reader is not None:
             self.output_reader.close()
-        self.output_reader = self.output_artifact = self.output_image = None
+        self.output_reader = self.output_artifact = self.output_image = self.output_qimage = None
 
     def _set_reader(self, source):
         if self.reader_source is not source:
@@ -418,7 +418,7 @@ class MediaBackend(QObject):
             row = source.index.position(position) if frame_index is None else source.index.at(frame_index)
             if frame_index is not None:
                 position = (row[1] - source.origin) * source.time_base * 1000
-            image = self.originals.get(row[0], lambda: qimage(self.reader.read(row[0], token=token)))
+            image = self.originals.get(row[0], lambda: qimage(self.reader.read(row[0], copy=False, token=token)))
             output = None
             if artifact is not None:
                 try:
@@ -472,7 +472,10 @@ class MediaBackend(QObject):
             if self.output_image is not None:
                 self.output_time += self.output_delay
             self.output_image, self.output_delay = item
-        return qimage(self.output_image) if self.output_image is not None else None
+            self.output_qimage = None
+        if self.output_qimage is None and self.output_image is not None:
+            self.output_qimage = qimage(self.output_image)
+        return self.output_qimage
 
     def request_thumbnails(self, request: ThumbnailRequest):
         with self.lock:

@@ -75,9 +75,12 @@ class PreviewView(QGraphicsView):
         self.scene_data.setSceneRect(rect.adjusted(-rect.width(), -rect.height(), rect.width(), rect.height()))
 
     def update_frame(self, image: QImage):
+        if self.item is not None and self.frame_key == image.cacheKey():
+            return
         pixmap = QPixmap.fromImage(image)
         if pixmap.isNull():
             return
+        self.frame_key = image.cacheKey()
         if self.item is None:
             self.item = self.scene_data.addPixmap(pixmap)
             self._adjust_scene()
