@@ -2,7 +2,52 @@
 
 Image Toolbox 是 Windows 11 的繁體中文離線圖片工具。現有六個頁面為圖片格式轉換、圖片壓縮、尺寸調整、批次重新命名、圖片資訊與設定。
 
-這是待 Windows 人工驗收的候選版本。版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。
+這是待 Windows 人工驗收的候選版本。版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。本機 `feature/macos-support` 分支準備了 Apple Silicon 相容性；目前尚未在 Mac 執行或打包。
+
+## MacBook Air M1
+
+環境為 **macOS 13 以上**、原生 **ARM64 Python 3.11**。在 Mac 終端機使用以下指令。Windows 與 macOS 共用程式及 `requirements.txt`，各自建立虛擬環境。首次取用套件時需要網路。
+
+```sh
+cd "/path/to/Image Toolbox"
+uname -m
+python3.11 -c 'import platform; print(platform.machine())'
+sh scripts/install_macos.sh
+sh scripts/start_macos.sh
+```
+
+前兩行檢查應印出 `arm64`。Python 不在 PATH 時，可用 `PYTHON311="/path/to/python3.11" sh scripts/install_macos.sh`。安裝腳本只採用適用的 wheel；PySide6 Essentials／shiboken6 6.10.2 發行 macOS 13+ universal2，Pillow 13.0.0 和 pillow-heif 1.9.0 均發行 Python 3.11 的 macOS ARM64 wheel。HEVC 實際讀寫仍由程式試編解碼確認。 [Python for macOS](https://docs.python.org/3.11/using/mac.html) · [PySide6 Essentials](https://pypi.org/project/PySide6-Essentials/6.10.2/) · [shiboken6](https://pypi.org/project/shiboken6/6.10.2/) · [Pillow](https://pypi.org/project/Pillow/13.0.0/) · [pillow-heif](https://pypi.org/project/pillow-heif/1.9.0/)
+
+Windows 的檔案總管右鍵整合與桌面捷徑設定在 macOS 隱藏。一般快捷鍵用 Command，清單也接受 Mac 鍵盤上的退格刪除鍵。介面優先使用 PingFang TC（若可用），由 Qt 負責 Retina 比例與字型替代。從終端機傳檔案時可用 `sh scripts/start_macos.sh --page info -- "/path/to/相片 甲 & 乙.heic"`，同一份安裝的第二個程序會透過本機 socket 把路徑交給既有視窗。
+
+批次重新命名沿用 Windows 相容的檔名規則。macOS 依磁碟實際目錄項目比對已存在的大小寫變體，並處理 Unicode 正規等價。新目標名稱的競爭或同卷碰撞在發佈時仍由檔案系統拒絕。完整暫存檔以同檔案系統的 hard link 無覆蓋發佈；不支援 hard link 的外接卷（如 exFAT）會回報失敗，建議改選本機 APFS。這個安全限制也適用於該卷上的直接重新命名。
+
+### 在 Mac 執行離屏測試
+
+```sh
+QT_QPA_PLATFORM="offscreen:configfile=tests/offscreen.json" \
+  .venv-macos/bin/python -X faulthandler -m unittest discover -s tests -v
+.venv-macos/bin/python -m pip check
+```
+
+Windows 右鍵登錄替身與 .lnk 測試會在 Mac 略過。兩個真實 iPhone 檔案可用原本的 `IMAGE_TOOLBOX_IPHONE_X`、`IMAGE_TOOLBOX_IPHONE_15_PRO` 環境變數加入。離屏測試的剪貼簿限 Qt 測試程序，與系統剪貼簿分開。
+
+### 未來在 Mac 建立 Image Toolbox.app
+
+先完成環境安裝與測試，再從專案根目錄執行。建置要在原生 ARM64 Mac，必要時先安裝 Xcode Command Line Tools（`xcode-select --install`）。
+
+```sh
+.venv-macos/bin/python -m pip install --only-binary=:all: -r packaging/requirements-macos-build.txt
+.venv-macos/bin/python -m PyInstaller --clean "packaging/Image Toolbox macOS.spec"
+file "dist/Image Toolbox.app/Contents/MacOS/Image Toolbox"
+codesign --verify --deep --strict "dist/Image Toolbox.app"
+```
+
+設定使用 ARM64 onedir bundle，預期在 `dist/Image Toolbox.app` 內包含 Python 執行環境、Qt plugins、Pillow、pillow-heif 與資源。Dock 圖示使用由已追蹤 PNG 生成的 `assets/icons/icon.icns`；需重建時執行 `.venv-macos/bin/python scripts/generate_macos_icon.py`。這是本機測試打包流程，對外發行的 Developer ID 簽署、公證及 Gatekeeper 驗收尚未進行。 [PyInstaller 打包設定](https://pyinstaller.org/en/stable/spec-files.html)
+
+**待 Mac 實機驗證**：安裝及 HEIC／HEIF 實際讀寫、雙程序同時啟動及異常退出後重啟、APFS 大小寫兩種卷與外接卷、長路徑及中文檔名、Finder 的本機檔案與透明圖片剪貼簿、實體 Command／Delete、Retina 與繁中顯示、.app 啟動及未安裝 Python 的 Mac 上執行。Windows 上只驗證共用程式與可靜態檢查的 Mac 資源和設定。
+
+**Phase 5 Windows 回歸**：Python 3.11.9 與既有鎖定套件，Qt offscreen 共 61 項，60 項通過，1 項僅適用 POSIX 的 socket 目錄權限測試略過，耗時 80.184 秒。原有 57 項全數通過，含兩份真實 iPhone HEIC 樣本。Windows 啟動及退出離屏測試、`pip check`、ICNS 解析與 Retina 表示檢查、兩個 shell 腳本的語法及非 Mac 阻擋檢查均通過。
 
 ## 安裝與啟動
 

@@ -8,7 +8,6 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
 
-from app.integration.explorer import BASE, OWNER, ExplorerIntegration, RegistryConflict
 from app.integration.launch import parse_launch
 from app.ui.quick_conversion import quick_options
 from app.utils.paths import PROJECT_ROOT
@@ -67,7 +66,10 @@ if owner:
 
 
 class IntegrationTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows Explorer integration")
     def test_registry_install_repair_status_and_remove_only_owned_entries(self):
+        from app.integration.explorer import BASE, OWNER, ExplorerIntegration, RegistryConflict
+
         registry = MemoryRegistry()
         unrelated = BASE + r"\.png\shell\OtherTool"
         registry.write(unrelated, {"": "unchanged"})
@@ -121,9 +123,12 @@ class IntegrationTests(unittest.TestCase):
                 args = [str(root / f"{token} 相片 & %TEMP%.png"), str(root / f"{token} 空白圖.jpg")]
                 # The Windows venv launcher would leave its Python child alive after kill().
                 env = os.environ.copy()
-                env["PYTHONPATH"] = str(Path(sys.prefix) / "Lib" / "site-packages")
+                python = sys.executable
+                if sys.platform == "win32":
+                    python = sys._base_executable
+                    env["PYTHONPATH"] = str(Path(sys.prefix) / "Lib" / "site-packages")
                 process = subprocess.Popen(
-                    [sys._base_executable, "-c", PIPE_PEER, str(root), token, *args],
+                    [python, "-c", PIPE_PEER, str(root), token, *args],
                     cwd=PROJECT_ROOT, creationflags=NO_WINDOW,
                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=env,
                 )

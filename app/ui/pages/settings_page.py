@@ -1,4 +1,3 @@
-import subprocess
 import sys
 
 from PySide6.QtCore import QSignalBlocker, Signal
@@ -8,9 +7,7 @@ from PySide6.QtWidgets import (
 
 from app.config.settings import OUTPUT_FORMATS, VERSION
 from app.config.metrics import GAP, ZOOM_LEVELS, metric, scaled
-from app.utils.paths import PROJECT_ROOT
-from app.integration.explorer import ExplorerIntegration
-from app.ui.window_actions import KEYS
+from app.ui.window_actions import shortcut_labels
 from app.widgets.common import button, card, label, scroll_area
 from app.widgets.output import folder_field
 from app.widgets.parameters import Parameters
@@ -87,28 +84,18 @@ class SettingsPage(QWidget):
         presets_layout.addLayout(preset_actions)
         right.addWidget(presets)
 
-        system, system_layout = card("Windows 整合", margin=17)
-        shortcut = button("建立桌面捷徑")
-        shortcut.clicked.connect(self.create_shortcut)
-        shortcut.setEnabled(sys.platform == "win32")
-        system_layout.addWidget(shortcut)
-        self.integration = QCheckBox("Windows 右鍵選單整合")
-        self.integration.toggled.connect(self.set_integration)
-        system_layout.addWidget(self.integration)
-        self.integration_status = label("", "muted", True)
-        system_layout.addWidget(self.integration_status)
-        system_layout.addWidget(label("在「顯示其他選項」使用單張操作。多張可先在檔案總管複製，再貼到軟體。", "muted", True))
-        right.addWidget(system)
+        if sys.platform == "win32":
+            self.add_windows_integration(right)
 
         keyboard, keyboard_layout = card("快捷鍵", margin=17)
-        for key, description in KEYS:
+        for key, description in shortcut_labels():
             keyboard_layout.addWidget(label(f"{key}　{description}", wrap=True))
         keyboard_layout.addWidget(label("文字欄位仍使用原有的複製、貼上、全選和復原。", "muted", True))
         left.addWidget(keyboard)
 
         about, about_layout = card("關於軟體", margin=17)
         about_layout.addWidget(label(f"Image Toolbox  ·  {VERSION}", "subheading"))
-        about_layout.addWidget(label("Windows 本機圖片工具。", "muted", True))
+        about_layout.addWidget(label("Windows 本機圖片工具。" if sys.platform == "win32" else "本機圖片工具。", "muted", True))
         reset = button("恢復預設設定")
         reset.clicked.connect(self.reset)
         about_layout.addWidget(reset)
@@ -140,15 +127,29 @@ class SettingsPage(QWidget):
         self.check_integration()
         self.loading = False
 
+    def add_windows_integration(self, layout):
+        system, system_layout = card("Windows 整合", margin=17)
+        shortcut = button("建立桌面捷徑")
+        shortcut.clicked.connect(self.create_shortcut)
+        system_layout.addWidget(shortcut)
+        self.integration = QCheckBox("Windows 右鍵選單整合")
+        self.integration.toggled.connect(self.set_integration)
+        system_layout.addWidget(self.integration)
+        self.integration_status = label("", "muted", True)
+        system_layout.addWidget(self.integration_status)
+        system_layout.addWidget(label("在「顯示其他選項」使用單張操作。多張可先在檔案總管複製，再貼到軟體。", "muted", True))
+        layout.addWidget(system)
+
     def check_integration(self):
+        if sys.platform != "win32":
+            return
+        from app.integration.explorer import ExplorerIntegration
+
         state = "unavailable"
-        if sys.platform == "win32":
-            try:
-                state = ExplorerIntegration().status()
-            except OSError as error:
-                self.integration_status.setText(str(error))
-        else:
-            self.integration_status.setText("此整合只適用 Windows。")
+        try:
+            state = ExplorerIntegration().status()
+        except OSError as error:
+            self.integration_status.setText(str(error))
         self.integration.setEnabled(state != "unavailable")
         with QSignalBlocker(self.integration):
             self.integration.setChecked(state in ("enabled", "partial"))
@@ -159,6 +160,10 @@ class SettingsPage(QWidget):
             }[state])
 
     def set_integration(self, enabled):
+        if sys.platform != "win32":
+            return
+        from app.integration.explorer import ExplorerIntegration
+
         try:
             ExplorerIntegration().set_enabled(enabled)
         except OSError as error:
@@ -217,17 +222,13 @@ class SettingsPage(QWidget):
         return dialog.clickedButton() is yes
 
     def create_shortcut(self):
-        script = PROJECT_ROOT / "scripts" / "create_shortcut.ps1"
-        try:
-            result = subprocess.run(
-                ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(script)],
-                capture_output=True, text=True, errors="replace", check=False, timeout=15,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-        except (OSError, subprocess.TimeoutExpired) as error:
-            QMessageBox.warning(self, "無法建立捷徑", str(error))
+        if sys.platform != "win32":
             return
-        if result.returncode:
-            QMessageBox.warning(self, "無法建立捷徑", result.stderr.strip() or "無法寫入 Windows 桌面。")
+        from app.integration.windows import create_desktop_shortcut
+
+        try:
+            create_desktop_shortcut()
+        except OSError as error:
+            QMessageBox.warning(self, "無法建立捷徑", str(error))
         else:
             QMessageBox.information(self, "桌面捷徑", "已建立 Image Toolbox 桌面捷徑。")

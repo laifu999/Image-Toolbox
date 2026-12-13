@@ -1,10 +1,9 @@
-import ctypes
 from pathlib import Path
 import sys
 from tempfile import gettempdir
 
 from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
-from PySide6.QtGui import QFont, QIcon
+from PySide6.QtGui import QFont, QFontDatabase, QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.config.metrics import BODY_PT
@@ -18,13 +17,16 @@ from app.integration.launch import parse_launch
 
 def run():
     if sys.platform == "win32":
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ImageToolbox.Desktop")
+        from app.integration.windows import set_app_identity
+
+        set_app_identity()
     app = QApplication([sys.argv[0]])
     configure_application(app)
     settings = Settings()
     try:
         request = parse_launch(sys.argv[1:])
-        instance = SingleInstance(Path(settings.store.fileName()).parent, PROJECT_ROOT)
+        identity = Path(sys.executable).resolve() if getattr(sys, "frozen", False) else PROJECT_ROOT
+        instance = SingleInstance(Path(settings.store.fileName()).parent, identity)
         if not instance.start_or_forward(request):
             return 0
     except (OSError, ValueError) as error:
@@ -50,5 +52,13 @@ def configure_application(app):
     translation = QTranslator(app)
     if translation.load("qtbase_zh_TW", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
         app.installTranslator(translation)
-    app.setFont(QFont("Microsoft JhengHei", BODY_PT))
-    app.setWindowIcon(QIcon(str(ASSETS / "icons" / "icon.ico")))
+    if sys.platform == "win32":
+        font = QFont("Microsoft JhengHei", BODY_PT)
+    else:
+        font = app.font()
+        if sys.platform == "darwin" and "PingFang TC" in QFontDatabase.families():
+            font.setFamily("PingFang TC")
+        font.setPointSizeF(BODY_PT)
+    app.setFont(font)
+    icon_name = "icon.ico" if sys.platform == "win32" else "icon.png"
+    app.setWindowIcon(QIcon(str(ASSETS / "icons" / icon_name)))

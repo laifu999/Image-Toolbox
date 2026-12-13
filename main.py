@@ -1,4 +1,3 @@
-import ctypes
 import sys
 import traceback
 
@@ -13,6 +12,8 @@ if __name__ == "__main__":
         if sys.stderr:
             print(error, file=sys.stderr)
         elif sys.platform == "win32":
-            ctypes.windll.user32.MessageBoxW(None, error, "Image Toolbox 啟動錯誤", 0x10)
+            from app.integration.windows import show_startup_error
+
+            show_startup_error(error)
         exit_code = 1
     sys.exit(exit_code)

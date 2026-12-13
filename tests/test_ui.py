@@ -1,3 +1,4 @@
+import builtins
 import json
 import os
 import sys
@@ -27,7 +28,11 @@ from app.widgets.preview_cache import PreviewCache
 class InterfaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        config = Path(__file__).with_name("offscreen.json")
+        os.environ.setdefault("QT_QPA_PLATFORM", f"offscreen:configfile={config}")
         cls.app = QApplication.instance() or QApplication([])
+        if cls.app.platformName() != "offscreen":
+            raise RuntimeError("Interface tests require QT_QPA_PLATFORM=offscreen")
         cls.app.setQuitOnLastWindowClosed(False)
         configure_application(cls.app)
 
@@ -73,6 +78,29 @@ class InterfaceTests(unittest.TestCase):
         self.app.processEvents()
         self.assertEqual(self.window.active_key, key)
         return self.window.stack.currentWidget()
+
+    @unittest.skipUnless(sys.platform in ("win32", "darwin"), "macOS settings compatibility")
+    def test_macos_settings_hide_windows_integrations_and_show_command(self):
+        from app.ui.pages.settings_page import SettingsPage
+        from PySide6.QtWidgets import QPushButton, QCheckBox
+
+        import_module = builtins.__import__
+
+        def reject_windows_import(name, *args, **kwargs):
+            if name in {"app.integration.explorer", "app.integration.windows", "winreg"}:
+                self.fail(f"Unexpected Windows import: {name}")
+            return import_module(name, *args, **kwargs)
+
+        with patch("sys.platform", "darwin"), patch("builtins.__import__", reject_windows_import):
+            page = SettingsPage()
+            self.addCleanup(page.deleteLater)
+            page.load(self.window.settings.data)
+            page.check_integration()
+            page.set_integration(True)
+            page.create_shortcut()
+        self.assertNotIn("建立桌面捷徑", [widget.text() for widget in page.findChildren(QPushButton)])
+        self.assertNotIn("Windows 右鍵選單整合", [widget.text() for widget in page.findChildren(QCheckBox)])
+        self.assertTrue(any(widget.text().startswith("Command+O") for widget in page.findChildren(QLabel)))
 
     def image(self, relative="sample.png", size=(640, 480)):
         path = self.root / relative

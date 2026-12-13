@@ -3,7 +3,10 @@
 from dataclasses import asdict
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import stat
+import sys
 from time import monotonic, sleep
 
 from PySide6.QtCore import QObject, QLockFile, QTimer, Signal
@@ -14,6 +17,15 @@ from app.integration.launch import LaunchRequest
 MAX_MESSAGE = 1024 * 1024
 
 
+def private_socket_directory(root, uid):
+    directory = root / f"image-toolbox-{uid}"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    info = directory.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid or stat.S_IMODE(info.st_mode) != 0o700:
+        raise OSError("無法安全使用本機視窗轉送資料夾。")
+    return directory
+
+
 class SingleInstance(QObject):
     received = Signal(object)
 
@@ -21,8 +33,17 @@ class SingleInstance(QObject):
         super().__init__()
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
-        key = sha256(f"{directory.resolve()}|{identity}".casefold().encode()).hexdigest()[:28]
+        scope = f"{directory.resolve()}|{identity}"
+        if sys.platform == "win32":
+            scope = scope.casefold()
+        key = sha256(scope.encode()).hexdigest()[:28]
         self.name = f"ImageToolbox-{key}"
+        self.endpoint = self.name
+        if sys.platform == "darwin":
+            # macOS ignores Unix socket file permission flags. Protect it with
+            # a short, private directory rather than putting it in long TMPDIR paths.
+            directory_path = private_socket_directory(Path("/tmp"), os.getuid())
+            self.endpoint = str(directory_path / f"{key}.sock")
         self.lock = QLockFile(str(directory / f"{self.name}.lock"))
         self.lock.setStaleLockTime(0)
         self.server = QLocalServer(self)
@@ -38,13 +59,13 @@ class SingleInstance(QObject):
         while monotonic() < end:
             if self.lock.tryLock(0):
                 self.owns_lock = True
-                QLocalServer.removeServer(self.name)
-                if not self.server.listen(self.name):
+                QLocalServer.removeServer(self.endpoint)
+                if not self.server.listen(self.endpoint):
                     self.close()
                     raise OSError("無法啟動本機視窗轉送服務。")
                 return True
             socket = QLocalSocket()
-            socket.connectToServer(self.name)
+            socket.connectToServer(self.endpoint)
             if socket.waitForConnected(200):
                 try:
                     if socket.write(message) != len(message):

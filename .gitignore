@@ -1,5 +1,9 @@
 # Local environments and settings
 .venv/
+.venv-macos/
+build/
+dist/
+.DS_Store
 venv/
 .env
 .env.*

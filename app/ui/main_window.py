@@ -1,4 +1,3 @@
-import ctypes
 import sys
 from copy import deepcopy
 
@@ -165,7 +164,7 @@ class MainWindow(QMainWindow):
         body.addLayout(header)
         self.stack = QStackedWidget()
         body.addWidget(self.stack, 1)
-        self.warning = label("設定無法儲存。請確認目前 Windows 帳戶可寫入應用程式設定資料夾。", "muted", True)
+        self.warning = label("設定無法儲存。請確認目前帳戶可寫入應用程式設定資料夾。", "muted", True)
         self.warning.hide()
         body.addWidget(self.warning)
 
@@ -192,7 +191,10 @@ class MainWindow(QMainWindow):
         if key == "settings":
             self.settings_page.load(self.settings.data)
             self.title.setText("設定")
-            self.description.setText("管理介面偏好、預設輸出與 Windows 桌面捷徑。")
+            self.description.setText(
+                "管理介面偏好、預設輸出與 Windows 桌面捷徑。" if sys.platform == "win32"
+                else "管理介面偏好、預設輸出與常用預設集。"
+            )
             page = self.settings_page
         else:
             tool = self.tools[key]
@@ -262,11 +264,10 @@ class MainWindow(QMainWindow):
         self.theme_button.setAccessibleName(action)
 
     def apply_native_title(self):
-        if sys.platform == "win32" and self.isVisible():
-            dark = ctypes.c_int(int(self.dark))
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(
-                ctypes.c_void_p(int(self.winId())), 20, ctypes.byref(dark), ctypes.sizeof(dark)
-            )
+        if sys.platform == "win32" and self.isVisible() and QApplication.platformName() != "offscreen":
+            from app.integration.windows import set_title_dark
+
+            set_title_dark(int(self.winId()), self.dark)
 
     def system_theme_changed(self, _scheme):
         if self.settings.data["theme"] == "system":

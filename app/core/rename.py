@@ -1,11 +1,13 @@
 """Validate a naming plan and execute it without replacing existing files."""
 
 import hashlib
-import ntpath
+import os
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import mkdtemp
+from unicodedata import normalize
 
 from app.core.errors import ConversionCancelled, ProcessingFailure
 from app.core.paths import move_new, save_exact
@@ -70,7 +72,7 @@ def validate_name(stem, suffix):
     except UnicodeError:
         length = 256
     if length > 255:
-        raise ProcessingFailure("新檔名超過 Windows 檔名長度限制。")
+        raise ProcessingFailure("新檔名超過可攜式檔名長度限制。")
 
 
 @dataclass(frozen=True)
@@ -100,8 +102,34 @@ class RenameOutcome:
     journal: RenameJournal | None = None
 
 
-def path_key(path):
-    return ntpath.normcase(str(path.parent.resolve() / path.name))
+def path_key(path, directory_entries):
+    parent = path.parent.resolve()
+    if sys.platform != "darwin":
+        return os.path.normcase(str(parent / path.name))
+
+    # APFS can be case-sensitive or case-insensitive. Keep distinct entries,
+    # but resolve existing aliases to the actual directory entry.
+    directory = parent.stat()
+    directory_id = directory.st_dev, directory.st_ino
+    name = normalize("NFC", path.name)
+    if directory_id not in directory_entries:
+        names = {}
+        with os.scandir(parent) as entries:
+            for entry in entries:
+                normalized = normalize("NFC", entry.name)
+                names.setdefault(normalized.casefold(), []).append((normalized, entry.inode()))
+        directory_entries[directory_id] = names
+    candidates = directory_entries[directory_id].get(name.casefold(), ())
+    if not any(candidate == name for candidate, _ in candidates):
+        try:
+            inode = path.lstat().st_ino
+        except FileNotFoundError:
+            pass
+        else:
+            matches = [candidate for candidate, number in candidates if number == inode]
+            if len(matches) == 1:
+                name = matches[0]
+    return directory_id, name
 
 
 def signature(path):
@@ -112,20 +140,21 @@ def signature(path):
 
 
 def validate_plan(items, copied):
-    sources = {path_key(item.source) for item in items}
+    directory_entries = {}
+    sources = {path_key(item.source, directory_entries) for item in items}
     if len(sources) != len(items):
         raise ProcessingFailure("來源清單包含重複檔案。")
     targets = set()
     for item in items:
-        key = path_key(item.target)
         validate_name(item.target.stem, item.target.suffix)
         if item.source.suffix.casefold() != item.target.suffix.casefold():
             raise ProcessingFailure("只能調整副檔名的大小寫。")
+        if not item.target.parent.is_dir():
+            raise ProcessingFailure(f"目的資料夾不存在：{item.target.parent}")
+        key = path_key(item.target, directory_entries)
         if key in targets:
             raise ProcessingFailure(f"多個項目使用同一個新檔名：{item.target.name}")
         targets.add(key)
-        if not item.target.parent.is_dir():
-            raise ProcessingFailure(f"目的資料夾不存在：{item.target.parent}")
         if (item.target.exists() or item.target.is_symlink()) and (copied or key not in sources):
             raise ProcessingFailure(f"目的檔名已存在：{item.target.name}")
     return {item.source: signature(item.source) for item in items}

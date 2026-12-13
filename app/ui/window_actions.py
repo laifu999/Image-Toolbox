@@ -1,4 +1,5 @@
 from collections import deque
+import sys
 
 from PySide6.QtCore import QByteArray, QEvent, QObject, QSize, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QDesktopServices, QImage
@@ -17,6 +18,13 @@ KEYS = (
     ("Ctrl+C", "複製選取的結果圖片或圖片資訊"), ("Ctrl+A", "全選檔案清單"),
     ("Delete", "在清單移除選取項目"), ("Ctrl+Z", "復原本次重新命名"), ("Esc", "取消目前頁面工作或關閉對話框"),
 )
+
+
+def shortcut_labels():
+    if sys.platform == "darwin":
+        return tuple((key.replace("Ctrl", "Command").replace("Delete", "Delete / ⌫"), description)
+                     for key, description in KEYS)
+    return KEYS
 
 
 class ImageDialog(QDialog):
@@ -190,6 +198,7 @@ class WindowActions(QObject):
             return False
         page = self.page()
         key, modifiers = event.key(), event.modifiers()
+        # Qt maps ControlModifier to the physical Command key on macOS.
         control = Qt.KeyboardModifier.ControlModifier
         shift = Qt.KeyboardModifier.ShiftModifier
         if key == Qt.Key.Key_Escape and modifiers == Qt.KeyboardModifier.NoModifier and page and page.batch:
@@ -205,7 +214,8 @@ class WindowActions(QObject):
         if self.editing(focus):
             return False
         list_has_focus = focus is page.files.table or page.files.table.isAncestorOf(focus)
-        if key == Qt.Key.Key_Delete and modifiers == Qt.KeyboardModifier.NoModifier and list_has_focus:
+        remove_key = key == Qt.Key.Key_Delete or (sys.platform == "darwin" and key == Qt.Key.Key_Backspace)
+        if remove_key and modifiers == Qt.KeyboardModifier.NoModifier and list_has_focus:
             page.files.remove_selection()
             return True
         if modifiers != control:
