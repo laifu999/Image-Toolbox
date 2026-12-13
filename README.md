@@ -1,8 +1,8 @@
 # Image Toolbox v1.0.0-rc1
 
-Image Toolbox 是 Windows 11 的繁體中文離線圖片工具。現有六個頁面為圖片格式轉換、圖片壓縮、尺寸調整、批次重新命名、圖片資訊與設定。
+Image Toolbox 是 Windows 11 與 Apple Silicon macOS 的繁體中文離線圖片工具。現有六個頁面為圖片格式轉換、圖片壓縮、尺寸調整、批次重新命名、圖片資訊與設定。
 
-這是待 Windows 人工驗收的候選版本。版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。本機 `feature/macos-support` 分支準備了 Apple Silicon 相容性；目前尚未在 Mac 執行或打包。
+這是待人工驗收的候選版本。版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## MacBook Air M1
 
@@ -32,7 +32,7 @@ QT_QPA_PLATFORM="offscreen:configfile=tests/offscreen.json" \
 
 Windows 右鍵登錄替身與 .lnk 測試會在 Mac 略過。兩個真實 iPhone 檔案可用原本的 `IMAGE_TOOLBOX_IPHONE_X`、`IMAGE_TOOLBOX_IPHONE_15_PRO` 環境變數加入。離屏測試的剪貼簿限 Qt 測試程序，與系統剪貼簿分開。
 
-### 未來在 Mac 建立 Image Toolbox.app
+### 在 Mac 建立 Image Toolbox.app
 
 先完成環境安裝與測試，再從專案根目錄執行。建置要在原生 ARM64 Mac，必要時先安裝 Xcode Command Line Tools（`xcode-select --install`）。
 
@@ -43,9 +43,13 @@ file "dist/Image Toolbox.app/Contents/MacOS/Image Toolbox"
 codesign --verify --deep --strict "dist/Image Toolbox.app"
 ```
 
+若專案位於同步資料夾，且 `codesign` 回報 Finder 資訊或 resource fork 錯誤，請在 PyInstaller 指令加上 `--distpath "$HOME/Image Toolbox Builds"`，並以新輸出路徑驗證執行檔架構和簽章。 [Apple 簽章錯誤說明](https://developer.apple.com/library/archive/qa/qa1940/_index.html)
+
 設定使用 ARM64 onedir bundle，預期在 `dist/Image Toolbox.app` 內包含 Python 執行環境、Qt plugins、Pillow、pillow-heif 與資源。Dock 圖示使用由已追蹤 PNG 生成的 `assets/icons/icon.icns`；需重建時執行 `.venv-macos/bin/python scripts/generate_macos_icon.py`。這是本機測試打包流程，對外發行的 Developer ID 簽署、公證及 Gatekeeper 驗收尚未進行。 [PyInstaller 打包設定](https://pyinstaller.org/en/stable/spec-files.html)
 
-**待 Mac 實機驗證**：安裝及 HEIC／HEIF 實際讀寫、雙程序同時啟動及異常退出後重啟、APFS 大小寫兩種卷與外接卷、長路徑及中文檔名、Finder 的本機檔案與透明圖片剪貼簿、實體 Command／Delete、Retina 與繁中顯示、.app 啟動及未安裝 Python 的 Mac 上執行。Windows 上只驗證共用程式與可靜態檢查的 Mac 資源和設定。
+在 macOS 27.0.1、ARM64 Python 3.11.18 上，61 項離屏回歸中 59 項通過，略過 2 項 Windows 專屬測試。通過的測試包含兩份真實 iPhone HEIC 樣本及異常退出後重新啟動。App 已通過 ARM64、ad hoc 簽章、離屏啟動與第二個程序轉送 HEIC 路徑的驗證。
+
+**待 Mac 人工驗收**包括 Finder 雙擊啟動及拖曳匯入、原生剪貼簿、實體 Command／Delete、Retina 與繁中顯示、APFS 大小寫兩種卷與外接卷、長路徑，以及在未安裝 Python 的 Apple Silicon Mac 上執行。
 
 **Phase 5 Windows 回歸**：Python 3.11.9 與既有鎖定套件，Qt offscreen 共 61 項，60 項通過，1 項僅適用 POSIX 的 socket 目錄權限測試略過，耗時 80.184 秒。原有 57 項全數通過，含兩份真實 iPhone HEIC 樣本。Windows 啟動及退出離屏測試、`pip check`、ICNS 解析與 Retina 表示檢查、兩個 shell 腳本的語法及非 Mac 阻擋檢查均通過。
 

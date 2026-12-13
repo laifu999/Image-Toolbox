@@ -46,7 +46,8 @@ class InterfaceTests(unittest.TestCase):
     def setUp(self):
         self.temp = TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        # Imported paths are resolved, including macOS's /var symlink.
+        self.root = Path(self.temp.name).resolve()
         self.settings_path = self.root / "settings.ini"
         self.errors = []
         original_hook = sys.excepthook
