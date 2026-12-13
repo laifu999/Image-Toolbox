@@ -52,7 +52,8 @@ QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { min-height: @control@; }
 QComboBox { padding-right: 24px; }
 QComboBox::drop-down { subcontrol-origin: border; subcontrol-position: top right; width: 23px; border: none; }
 QComboBox::down-arrow { image: url("@icons@/down.svg"); width: 12px; height: 12px; }
-QSpinBox, QDoubleSpinBox { padding-right: 21px; }
+QAbstractSpinBox { padding-right: 21px; }
+QAbstractSpinBox[timeEditor="true"] { background: @field@; border: 1px solid @control_line@; border-radius: @radius@; min-height: @control@; }
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
     subcontrol-origin: border; width: 18px; height: 13px; border: none;
 }

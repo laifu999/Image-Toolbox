@@ -62,6 +62,7 @@ class Sidebar(QWidget):
         self.layout.addWidget(scroll_area(links), 1)
         for tool in TOOLS:
             self.links_layout.addWidget(self.add_link(tool.key, tool.title, tool.icon, navigate))
+        self.links_layout.addWidget(self.add_link("animation", "動圖轉換", "film", navigate))
         self.links_layout.addStretch()
         self.layout.addWidget(line())
         self.layout.addWidget(self.add_link("settings", "設定", "settings", navigate))
@@ -107,6 +108,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.settings = settings
         self.pages = {}
+        self.animation_page = None
         self.actions = WindowActions(self)
         self.image_pool = QThreadPool(self)
         self.image_pool.setMaxThreadCount(1)
@@ -185,7 +187,19 @@ class MainWindow(QMainWindow):
         self.navigate("convert")
 
     def navigate(self, key):
-        if key == "settings":
+        if self.active_key == "animation" and key != "animation":
+            self.animation_page.deactivate()
+        if key == "animation":
+            if self.animation_page is None:
+                from app.ui.animation.page import AnimationPage
+
+                self.animation_page = AnimationPage(self.settings.data["animation"], self.settings.data["output"])
+                self.animation_page.changed.connect(self.queue_save)
+                self.stack.addWidget(self.animation_page)
+            page = self.animation_page
+            self.title.setText("動圖轉換")
+            description = "將選取片段轉成 GIF、APNG 或動態 WebP。"
+        elif key == "settings":
             self.settings_page.load(self.settings.data)
             self.title.setText("設定")
             description = (
@@ -211,6 +225,8 @@ class MainWindow(QMainWindow):
         self.title.setAccessibleDescription(description)
         self.active_key = key
         self.stack.setCurrentWidget(page)
+        if key == "animation":
+            page.activate()
         self.sidebar.links[key].setChecked(True)
         self.actions.refresh_buttons()
 
@@ -263,6 +279,10 @@ class MainWindow(QMainWindow):
         refresh_icons(self)
         self.update_sidebar()
         self.settings_page.update_columns()
+        if self.animation_page is not None:
+            self.animation_page.timeline.canvas.view_changed()
+            for view in self.animation_page.preview.views:
+                view.viewport().update()
         for page in self.pages.values():
             page.files.update_toolbar()
         self.apply_native_title()
@@ -290,6 +310,8 @@ class MainWindow(QMainWindow):
     def change_settings(self, values):
         old = self.settings.data.copy()
         self.settings.data.update(values)
+        if self.animation_page is not None and old["output"] != self.settings.data["output"]:
+            self.animation_page.apply_global_output(old["output"], self.settings.data["output"])
         if any(key in values and values[key] != old[key] for key in ("format", "quality", "output")):
             for page in self.pages.values():
                 page.update_global_defaults(old, self.settings.data)
@@ -323,8 +345,11 @@ class MainWindow(QMainWindow):
         if data["remember"]:
             self.cached_states.update({key: page.state() for key, page in self.pages.items()})
             data["pages"] = deepcopy(self.cached_states)
+            if self.animation_page is not None:
+                data["animation"] = self.animation_page.preferences()
         else:
             data["pages"] = {}
+            data["animation"] = {}
         self.warning.setVisible(not self.settings.save())
 
     def save_preset(self, name):
@@ -362,6 +387,8 @@ class MainWindow(QMainWindow):
         old = self.settings.data.copy()
         self.settings.reset()
         self.cached_states.clear()
+        if self.animation_page is not None:
+            self.animation_page.reset_preferences(self.settings.data["output"])
         for page in self.pages.values():
             page.update_global_defaults(old, self.settings.data, reset=True)
         self.settings_page.load(self.settings.data)
@@ -372,6 +399,10 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         self.actions.launch_timer.stop()
+        animation_releasing = False
+        if self.animation_page is not None:
+            self.animation_page.deactivate()
+            animation_releasing = self.animation_page.disposing is not None
         for page in self.pages.values():
             page.preview_waiting.clear()
         active = [page for page in self.pages.values() if isinstance(page, ImageProcessingPage) and page.batch is not None]
@@ -383,7 +414,7 @@ class MainWindow(QMainWindow):
         quick_running = self.actions.quick is not None and self.actions.quick.batch is not None
         if not active and not quick_running:
             self.image_pool.clear()
-        if active or quick_running or self.image_pool.activeThreadCount():
+        if animation_releasing or active or quick_running or self.image_pool.activeThreadCount():
             event.ignore()
             self.close_retry.start()
             return

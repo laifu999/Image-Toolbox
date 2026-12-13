@@ -4,7 +4,7 @@ import sys
 from PySide6.QtCore import QByteArray, QEvent, QObject, QSize, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QDesktopServices, QImage
 from PySide6.QtWidgets import (
-    QAbstractSpinBox, QApplication, QDialog, QLabel, QLineEdit, QPlainTextEdit, QTextEdit, QVBoxLayout, QWidget,
+    QAbstractSpinBox, QApplication, QComboBox, QDialog, QLabel, QLineEdit, QPlainTextEdit, QTextEdit, QVBoxLayout, QWidget,
 )
 
 from app.integration.clipboard import ClipboardImages, set_clipboard_image
@@ -197,6 +197,9 @@ class WindowActions(QObject):
         if (event.type() != QEvent.Type.KeyPress or not isinstance(target, QWidget)
                 or target.window() is not self.window or not self.window.isVisible()):
             return False
+        if self.window.active_key == "animation":
+            focus = QApplication.focusWidget() or target
+            return self.window.animation_page.handle_key(event, self.editing(focus) or isinstance(focus, QComboBox))
         page = self.page()
         key, modifiers = event.key(), event.modifiers()
         # Qt maps ControlModifier to the physical Command key on macOS.

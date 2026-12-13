@@ -21,7 +21,7 @@ from .animation import read_frames
 from .conversion import convert, export_artifact
 from .models import FORMATS, OutputConfiguration
 from .presentation import JobProgress
-from .runtime import Cancelled, MediaError, Token, error_message, media_log
+from .runtime import Cancelled, MediaError, Token, error_message, media_log, run
 from .source import Source, VideoReader, file_identity, fingerprint, probe, validate_color
 from .timing import Plan
 
@@ -74,6 +74,7 @@ class Events(QObject):
     sourceReady = Signal(object, object)
     sourceInvalidated = Signal(object, str)
     frameReady = Signal(object, object, object)
+    frameLocated = Signal(object, int)
     thumbnailsReady = Signal(object, object)
     progress = Signal(str, object, object)
     telemetry = Signal(str, object, object, float)
@@ -188,6 +189,8 @@ class MediaBackend(QObject):
         self.source_token = self.job_token = None
         self.busy = self.probing = self.closed = False
         self.session = None
+        self.shutdown_done = threading.Event()
+        self.shutdown_error = None
 
     def __enter__(self):
         return self
@@ -260,6 +263,12 @@ class MediaBackend(QObject):
             token.check()
             directory = Path(tempfile.mkdtemp(prefix="source-", dir=self.session))
             progress("Reading video", 0, 0)
+            if path is None:
+                # The tutorial uses a real encoded file and the same decoder
+                # and timeline as user videos.
+                path = directory / "示範影片.mp4"
+                run([token.tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i",
+                     "testsrc2=size=384x216:rate=24", "-t", "4", "-c:v", "mpeg4", str(path)], token)
             source = probe(path, directory, token, progress)
             validate_color(source)
             token.check()
@@ -422,6 +431,7 @@ class MediaBackend(QObject):
             with self.lock:
                 if generation == self.generation and self.frames.latest(ticket):
                     self.events.frameReady.emit(client_generation, image, output)
+                    self.events.frameLocated.emit(client_generation, row[0])
         except Cancelled:
             pass
         except Exception as error:
@@ -641,21 +651,47 @@ class MediaBackend(QObject):
             if self.probing and self.source_token is not None:
                 self.source_token.cancel()
 
-    def close(self):
+    def _begin_close(self):
         with self.lock:
             if self.closed:
-                return
+                return False
             self.cancel()
             if self.source_token is not None:
                 self.source_token.cancel()
             self.closed = True
             self.generation += 1
+            if self.watcher is not None and (paths := self.watcher.files()):
+                self.watcher.removePaths(paths)
+            return True
+
+    def close_async(self):
+        """Cancel from the owning thread, then let native calls drain off the GUI thread."""
+        if self._begin_close():
+            if self.session is None:
+                self.shutdown_done.set()
+            else:
+                threading.Thread(target=self._finish_close, name="ImageToolboxVideoShutdown").start()
+
+    def close(self):
+        if self._begin_close():
+            self._finish_close()
+        else:
+            self.shutdown_done.wait()
+        if self.shutdown_error is not None:
+            raise self.shutdown_error
+
+    def _finish_close(self):
+        try:
+            self._release_workers()
+        except Exception as error:
+            self.shutdown_error = error
+        finally:
+            self.shutdown_done.set()
+
+    def _release_workers(self):
         if self.session is None:
             return
         try:
-            paths = self.watcher.files()
-            if paths:
-                self.watcher.removePaths(paths)
             self.probes.close()
             self.frames.close()
             self.thumbnails.close()

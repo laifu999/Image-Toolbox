@@ -327,8 +327,8 @@ class InterfaceTests(unittest.TestCase):
         self.assertFalse(list(self.root.glob("*.jpg")))
         self.assertFalse(list(self.root.glob("*.partial")))
 
-    def test_six_navigation_pages_and_retired_settings_are_removed(self):
-        self.assertEqual(tuple(self.window.sidebar.links), ("convert", "compress", "resize", "rename", "info", "settings"))
+    def test_navigation_pages_and_retired_settings_are_removed(self):
+        self.assertEqual(tuple(self.window.sidebar.links), ("convert", "compress", "resize", "rename", "info", "animation", "settings"))
         settings = Settings(self.root / "older.ini")
         settings.data["pages"] = {"convert": {"output": "retired path", "parameters": {"format": "PNG"}},
                                   "crop": {"x": 8}, "pdf_to_image": {}}

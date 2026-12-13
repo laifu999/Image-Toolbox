@@ -20,6 +20,7 @@ DEFAULTS = {
     "collapsed": False,
     "presets": {},
     "pages": {},
+    "animation": {},
     "geometry": "",
     "splitters": {},
 }
