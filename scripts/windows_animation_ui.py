@@ -76,24 +76,31 @@ def worker(clip, directory):
         rows["loaded_source"] = measure_idle()
 
         format_field = page.parameters.fields["format"]
+        failures = []
+        page.service.events.failed.connect(failures.append)
         page.output.folder.setText(str(directory))
         for fmt in ("GIF", "APNG", "WebP"):
             format_field.setCurrentIndex(format_field.findData(fmt))
             page.output.name.setText(fmt)
+            previous = page.artifact
             start = perf_counter()
             if not page.start_job(False):
                 raise RuntimeError(f"Cannot encode {fmt} preview.")
-            wait_for(lambda: not page.busy, f"{fmt} encoding")
-            if page.artifact is None or page.stale or page.artifact.result["frames"] != 60:
-                raise RuntimeError(f"{fmt} preview was not validated.")
+            wait_for(lambda: page.artifact is not previous or failures, f"{fmt} encoding")
             rows[f"{fmt}_preview_s"] = perf_counter() - start
+            wait_for(lambda: not page.busy, f"{fmt} encoder to release the job")
+            if failures or page.artifact is None or page.stale or page.artifact.result["frames"] != 60:
+                result = None if page.artifact is None else page.artifact.result
+                raise RuntimeError(f"{fmt} preview was not validated: {failures or result}")
+            previous = page.artifact
             start = perf_counter()
             if not page.start_job(True):
                 raise RuntimeError(f"Cannot export {fmt}.")
-            wait_for(lambda: not page.busy, f"{fmt} export")
-            if not page.artifact.result["reused"] or not page.export_path.is_file():
-                raise RuntimeError(f"{fmt} output was not exported from the verified snapshot.")
+            wait_for(lambda: page.artifact is not previous or failures, f"{fmt} export")
             rows[f"{fmt}_reused_export_s"] = perf_counter() - start
+            wait_for(lambda: not page.busy, f"{fmt} exporter to release the job")
+            if failures or not page.artifact.result["reused"] or not page.export_path.is_file():
+                raise RuntimeError(f"{fmt} output was not exported from the verified snapshot: {failures}")
 
         session = page.service.session
         start = perf_counter()

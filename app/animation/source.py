@@ -7,6 +7,7 @@ import hashlib
 import json
 from math import ceil
 from pathlib import Path
+import os
 import uuid
 from PIL import Image
 
@@ -17,6 +18,10 @@ from .dependencies import require_python_packages
 
 def av_module():
     require_python_packages()
+    # RGBA transport uses NumPy arrays without BLAS operations. Avoid keeping
+    # OpenBLAS workers and scratch memory for the rest of a Windows GUI session.
+    if os.name == "nt":
+        os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     try:
         import av
         import numpy  # PyAV needs NumPy for the alpha-preserving RGBA frame path.
