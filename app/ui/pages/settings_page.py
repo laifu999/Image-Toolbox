@@ -1,14 +1,14 @@
 import sys
 
-from PySide6.QtCore import QSignalBlocker, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import (
     QBoxLayout, QCheckBox, QComboBox, QHBoxLayout, QInputDialog, QMessageBox, QVBoxLayout, QWidget,
 )
 
 from app.config.settings import OUTPUT_FORMATS, VERSION
-from app.config.metrics import GAP, ZOOM_LEVELS, metric, scaled
+from app.config.metrics import PADDING, SMALL_GAP, ZOOM_LEVELS, metric, scaled
 from app.ui.window_actions import shortcut_labels
-from app.widgets.common import button, card, label, scroll_area
+from app.widgets.common import button, label, scroll_area, section
 from app.widgets.output import folder_field
 from app.widgets.parameters import Parameters
 
@@ -30,24 +30,24 @@ class SettingsPage(QWidget):
         content = QWidget()
         columns = QBoxLayout(QBoxLayout.Direction.LeftToRight, content)
         self.columns = columns
-        metric(columns, "setContentsMargins", 0, 0, 8, 2)
-        metric(columns, "setSpacing", GAP)
+        metric(columns, "setContentsMargins", PADDING, 0, PADDING, PADDING)
+        metric(columns, "setSpacing", PADDING)
         left, right = QVBoxLayout(), QVBoxLayout()
-        metric(left, "setSpacing", GAP)
-        metric(right, "setSpacing", GAP)
+        metric(left, "setSpacing", SMALL_GAP)
+        metric(right, "setSpacing", SMALL_GAP)
         columns.addLayout(left, 1)
         columns.addLayout(right, 1)
         layout.addWidget(scroll_area(content))
 
-        general, general_layout = card("外觀與偏好", margin=17)
-        self.controls = Parameters()
+        general, general_layout = section("外觀與偏好", role="preferences")
+        self.controls = Parameters(inline_labels=True)
         self.controls.choice("theme", "介面主題", THEMES)
         self.controls.choice("zoom", "介面縮放", tuple(f"{value}%" for value in ZOOM_LEVELS), "100%")
         self.controls.check("remember", "記憶上次使用設定", True)
         general_layout.addWidget(self.controls)
         left.addWidget(general)
 
-        output, output_layout = card("預設輸出", margin=17)
+        output, output_layout = section("預設輸出", role="preferences")
         folder_row, self.output = folder_field(self, prompt="選擇預設輸出資料夾")
         caption = label("預設輸出資料夾", "muted")
         caption.setBuddy(self.output)
@@ -55,22 +55,22 @@ class SettingsPage(QWidget):
         output_layout.addLayout(folder_row)
         clear = button("清除資料夾設定")
         clear.clicked.connect(self.output.clear)
-        output_layout.addWidget(clear)
-        self.output_controls = Parameters()
+        output_layout.addWidget(clear, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.output_controls = Parameters(inline_labels=True)
         self.output_controls.choice("format", "預設輸出格式", OUTPUT_FORMATS)
         self.output_controls.number("quality", "預設 JPG 畫質", 90, 1, 100, " %")
         output_layout.addWidget(self.output_controls)
         output_layout.addWidget(label("遇到同名圖片輸出時會自動加上編號。", "muted", True))
         left.addWidget(output)
-        left.addStretch()
 
-        presets, presets_layout = card("常用處理預設集", margin=17)
+        presets, presets_layout = section("常用處理預設集", role="preferences")
         presets_layout.addWidget(label("儲存目前各工具的參數，以便下次套用。", "muted", True))
         self.presets = QComboBox()
         self.presets.setAccessibleName("常用處理預設集")
         self.presets.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         presets_layout.addWidget(self.presets)
         preset_actions = QHBoxLayout()
+        metric(preset_actions, "setSpacing", SMALL_GAP)
         save_preset = button("儲存目前參數")
         self.apply = button("套用")
         self.delete = button("刪除")
@@ -87,19 +87,20 @@ class SettingsPage(QWidget):
         if sys.platform == "win32":
             self.add_windows_integration(right)
 
-        keyboard, keyboard_layout = card("快捷鍵", margin=17)
+        keyboard, keyboard_layout = section("快捷鍵")
         for key, description in shortcut_labels():
             keyboard_layout.addWidget(label(f"{key}　{description}", wrap=True))
         keyboard_layout.addWidget(label("文字欄位仍使用原有的複製、貼上、全選和復原。", "muted", True))
-        left.addWidget(keyboard)
+        right.addWidget(keyboard)
 
-        about, about_layout = card("關於軟體", margin=17)
+        about, about_layout = section("關於軟體")
         about_layout.addWidget(label(f"Image Toolbox  ·  {VERSION}", "subheading"))
         about_layout.addWidget(label("Windows 本機圖片工具。" if sys.platform == "win32" else "本機圖片工具。", "muted", True))
         reset = button("恢復預設設定")
         reset.clicked.connect(self.reset)
-        about_layout.addWidget(reset)
-        right.addWidget(about)
+        about_layout.addWidget(reset, alignment=Qt.AlignmentFlag.AlignLeft)
+        left.addWidget(about)
+        left.addStretch()
         right.addStretch()
 
         self.loading = False
@@ -128,10 +129,10 @@ class SettingsPage(QWidget):
         self.loading = False
 
     def add_windows_integration(self, layout):
-        system, system_layout = card("Windows 整合", margin=17)
+        system, system_layout = section("Windows 整合", role="preferences")
         shortcut = button("建立桌面捷徑")
         shortcut.clicked.connect(self.create_shortcut)
-        system_layout.addWidget(shortcut)
+        system_layout.addWidget(shortcut, alignment=Qt.AlignmentFlag.AlignLeft)
         self.integration = QCheckBox("Windows 右鍵選單整合")
         self.integration.toggled.connect(self.set_integration)
         system_layout.addWidget(self.integration)

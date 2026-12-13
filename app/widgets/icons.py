@@ -3,6 +3,9 @@ from functools import lru_cache
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import QApplication, QWidget
+
+from app.config.theme import colors_for
 
 PATHS = {
     "convert": '<path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4 4-4-4 4-4"/>',
@@ -20,19 +23,35 @@ PATHS = {
     "trash": '<path d="M3 6h18M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/>',
     "upload": '<path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
     "image": '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="15.5" cy="8.5" r="1.5"/><path d="m3 16 5-5 5 5 3-3 5 5"/>',
-    "chevron": '<path d="m6 9 6 6 6-6"/>',
+    "clipboard": '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 13h8m-8 4h5"/>',
+    "copy": '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
 }
 
 
-@lru_cache(maxsize=64)
-def icon(name, color="#7189af"):
+def icon(name, role="glyph"):
+    colors = colors_for(QApplication.instance())
+    return _icon(name, colors[role], colors["disabled"])
+
+
+def set_icon(widget, name, role="glyph"):
+    widget._ui_icon = (name, role)
+    widget.setIcon(icon(name, role) if name else QIcon())
+
+
+def refresh_icons(root):
+    for widget in root.findChildren(QWidget):
+        spec = getattr(widget, "_ui_icon", None)
+        if spec and spec[0]:
+            widget.setIcon(icon(*spec))
+
+
+def _add_pixmaps(result, name, color, mode):
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
-        f'stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+        f'stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
         f'{PATHS[name]}</svg>'
     )
     renderer = QSvgRenderer(QByteArray(svg.encode("ascii")))
-    result = QIcon()
     for scale in (1, 2, 3):
         pixmap = QPixmap(32 * scale, 32 * scale)
         pixmap.fill(Qt.GlobalColor.transparent)
@@ -40,5 +59,12 @@ def icon(name, color="#7189af"):
         renderer.render(painter)
         painter.end()
         pixmap.setDevicePixelRatio(scale)
-        result.addPixmap(pixmap)
+        result.addPixmap(pixmap, mode)
+
+
+@lru_cache(maxsize=96)
+def _icon(name, color, disabled):
+    result = QIcon()
+    _add_pixmaps(result, name, color, QIcon.Mode.Normal)
+    _add_pixmaps(result, name, disabled, QIcon.Mode.Disabled)
     return result

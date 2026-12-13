@@ -3,6 +3,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QListWidget, QProgressBar, QVBoxLayout
 
+from app.config.metrics import GAP, PADDING, SMALL_GAP, metric
 from app.core.conversion import ConversionOptions
 from app.widgets.common import button, label
 from app.workers.conversion import ConversionBatch
@@ -25,6 +26,8 @@ class QuickConversion(QDialog):
         self.batch = None
         self.counts = dict.fromkeys(("success", "failed", "skipped"), 0)
         layout = QVBoxLayout(self)
+        metric(layout, "setContentsMargins", PADDING, PADDING, PADDING, PADDING)
+        metric(layout, "setSpacing", GAP)
         loss = "JPG、WebP 會有畫質損失。" if request.quick in ("JPG", "WebP") else ""
         if request.quick == "JPG":
             loss += "透明區域會填白色。"
@@ -33,6 +36,7 @@ class QuickConversion(QDialog):
             "僅轉換第一張或 HEIF 主影像；輔助影像、其他影格及部分中繼資料不會保留。"
             f"{loss} 請確認後開始。", "muted", True))
         self.items = QListWidget()
+        self.items.setAlternatingRowColors(True)
         self.items.addItems([Path(path).name for path in request.paths])
         for row, path in enumerate(request.paths):
             self.items.item(row).setToolTip(path)
@@ -44,6 +48,7 @@ class QuickConversion(QDialog):
         self.summary = label("等待確認", "muted", True)
         layout.addWidget(self.summary)
         controls = QHBoxLayout()
+        metric(controls, "setSpacing", SMALL_GAP)
         controls.addStretch()
         self.start = button("開始轉換", primary=True)
         self.start.clicked.connect(self.start_conversion)

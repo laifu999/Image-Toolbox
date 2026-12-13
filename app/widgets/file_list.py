@@ -9,14 +9,14 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QDrag, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QMenu, QStackedWidget,
+    QAbstractItemView, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QMenu, QStackedWidget,
     QTableView, QVBoxLayout, QWidget,
 )
 
 from app.utils.media import collect_files, file_size, resolution
-from app.widgets.common import IconLabel, button, card, label, tool_button
+from app.widgets.common import IconLabel, button, label, section, tool_button
 from app.widgets.icons import icon
-from app.config.metrics import ICON, SMALL_GAP, metric, scaled
+from app.config.metrics import PADDING, SMALL_GAP, TABLE_ROW, metric, scaled
 
 
 @dataclass(eq=False)
@@ -63,7 +63,8 @@ class FileModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.DecorationRole and column == 0:
             if entry in self.thumbnails:
                 self.thumbnails.move_to_end(entry)
-                return self.thumbnails[entry]
+                thumbnail = self.thumbnails[entry]
+                return icon("image", "subtle_glyph") if thumbnail.isNull() else thumbnail
             token = (entry, entry.path)
             if token not in self.thumbnail_jobs:
                 if len(self.thumbnail_jobs) < self.THUMBNAIL_QUEUE_LIMIT:
@@ -71,7 +72,7 @@ class FileModel(QAbstractTableModel):
                     self.thumbnail_requested.emit(token)
                 else:
                     self.thumbnail_deferred = True
-            return icon("image")
+            return icon("image", "subtle_glyph")
         if role == Qt.ItemDataRole.ToolTipRole:
             if column == 0:
                 return str(entry.path)
@@ -95,7 +96,7 @@ class FileModel(QAbstractTableModel):
         entry, path = token
         deferred, self.thumbnail_deferred = self.thumbnail_deferred, False
         if entry in self.rows_by_entry and entry.path == path:
-            self.thumbnails[entry] = icon("image") if image.isNull() else QIcon(QPixmap.fromImage(image))
+            self.thumbnails[entry] = QIcon() if image.isNull() else QIcon(QPixmap.fromImage(image))
             if len(self.thumbnails) > self.THUMBNAIL_LIMIT:
                 self.thumbnails.popitem(last=False)
             if size.isValid():
@@ -198,16 +199,14 @@ class DropZone(QFrame):
         self.setObjectName("drop")
         self.setAcceptDrops(True)
         layout = QVBoxLayout(self)
-        metric(layout, "setContentsMargins", 8, 10, 8, 10)
-        metric(layout, "setSpacing", 5)
-        mark = IconLabel("upload")
+        metric(layout, "setContentsMargins", PADDING, PADDING, PADDING, PADDING)
+        metric(layout, "setSpacing", SMALL_GAP)
+        layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        mark = IconLabel("upload", 26)
         layout.addWidget(mark, 0, Qt.AlignmentFlag.AlignHCenter)
         title = label("拖曳檔案或資料夾", "subheading", True)
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
-        hint = label("PNG、JPG、WebP 等圖片格式", "muted", True)
-        hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(hint)
 
     def set_dragging(self, dragging):
         self.setProperty("dragging", dragging)
@@ -244,10 +243,10 @@ class FileList(QWidget):
         self.reorderable = reorderable
         self.editable = True
         self.last_folder = ""
-        self.setMinimumWidth(244)
+        metric(self, "setMinimumWidth", 244)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        panel, body = card()
+        panel, body = section()
         layout.addWidget(panel)
         heading = QHBoxLayout()
         heading.addWidget(label("檔案清單", "heading"))
@@ -257,9 +256,7 @@ class FileList(QWidget):
         body.addLayout(heading)
         self.drop_zone = DropZone()
         self.drop_zone.files_dropped.connect(self.import_files)
-        body.addWidget(self.drop_zone)
-
-        toolbar = QGridLayout()
+        toolbar = QHBoxLayout()
         metric(toolbar, "setSpacing", SMALL_GAP)
         self.add_files_button = button("新增檔案", "plus")
         self.add_files_button.setObjectName("fileAction")
@@ -271,14 +268,14 @@ class FileList(QWidget):
         self.remove_button.clicked.connect(self.remove_selection)
         self.clear_button = tool_button("trash", "清空清單")
         self.clear_button.clicked.connect(self.clear)
-        self.toolbar = toolbar
-        self.toolbar_buttons = (self.add_files_button, self.add_folder_button, self.remove_button, self.clear_button)
-        toolbar.setColumnStretch(4, 1)
+        for action in (self.add_files_button, self.add_folder_button, self.remove_button, self.clear_button):
+            toolbar.addWidget(action)
+        toolbar.addStretch()
         body.addLayout(toolbar)
 
         self.table = FilesTable()
         self.table.setModel(self.model)
-        metric(self.table, "setIconSize", ICON, ICON)
+        metric(self.table, "setIconSize", 22, 22)
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
         self.table.setWordWrap(False)
@@ -289,9 +286,9 @@ class FileList(QWidget):
         self.table.files_dropped.connect(self.import_files)
         self.table.rows_moved.connect(self.move_rows)
         self.table.verticalHeader().hide()
-        metric(self.table.verticalHeader(), "setDefaultSectionSize", 44)
+        metric(self.table.verticalHeader(), "setDefaultSectionSize", TABLE_ROW)
         header = self.table.horizontalHeader()
-        header.setMinimumSectionSize(49)
+        metric(header, "setMinimumSectionSize", 46)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for column in range(1, self.model.columnCount()):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
@@ -302,16 +299,7 @@ class FileList(QWidget):
         self.table.doubleClicked.connect(lambda index: self.file_action.emit("preview", self.model.entries[index.row()]))
 
         self.table_area = QStackedWidget()
-        empty = QFrame()
-        empty.setObjectName("canvas")
-        empty_layout = QVBoxLayout(empty)
-        metric(empty_layout, "setSpacing", SMALL_GAP)
-        empty_layout.addStretch()
-        mark = IconLabel("image", 30)
-        empty_layout.addWidget(mark, alignment=Qt.AlignmentFlag.AlignHCenter)
-        empty_layout.addWidget(label("目前沒有檔案", "muted"), alignment=Qt.AlignmentFlag.AlignHCenter)
-        empty_layout.addStretch()
-        self.table_area.addWidget(empty)
+        self.table_area.addWidget(self.drop_zone)
         self.table_area.addWidget(self.table)
         body.addWidget(self.table_area, 1)
         self.notice = label("", "muted", True)
@@ -326,23 +314,14 @@ class FileList(QWidget):
         self.update_toolbar()
 
     def update_toolbar(self):
-        wrapped = self.width() < scaled(230)
-        mode = "wrapped" if wrapped else "icons" if self.width() < scaled(315) else "text" if self.width() < scaled(385) else "both"
+        mode = "icons" if self.width() < scaled(352) else "both"
         if mode == self.toolbar_mode:
             return
         self.toolbar_mode = mode
-        for index, button in enumerate(self.toolbar_buttons):
-            self.toolbar.removeWidget(button)
-            row, column = divmod(index, 2) if wrapped else (0, index)
-            self.toolbar.addWidget(button, row, column)
-        for button, glyph, text in (
-            (self.add_files_button, "plus", "新增檔案"), (self.add_folder_button, "folder", "新增資料夾")
-        ):
-            button.setIcon(QIcon() if mode == "text" else icon(glyph))
+        for button, text in ((self.add_files_button, "新增檔案"), (self.add_folder_button, "新增資料夾")):
             button.setAccessibleName(text)
             button.setToolTip(text)
-            button.setText("" if mode in ("icons", "wrapped") else text)
-        self.toolbar.parentWidget().layout().activate()
+            button.setText("" if mode == "icons" else text)
 
     def open_files(self):
         patterns = " ".join(f"*{item}" for item in sorted(self.allowed))

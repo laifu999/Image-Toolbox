@@ -190,6 +190,12 @@ Image Toolbox/
 
 `app/ui/pages/` 集中各工具的參數與操作，`app/widgets/` 提供清單、預覽、分隔元件及輸出控制項。`app/core/` 提供獨立於 Qt 的格式能力、圖片讀取、編碼、錯誤分類與安全輸出。`app/workers/` 以 Qt Signal 傳回批次進度、轉換結果和預覽。
 
+### 共用介面規範
+
+- `app/config/theme.py` 集中管理淺色、深色和跟隨系統的配色。`app/config/metrics.py` 提供字體、間距、圓角和控制項尺寸，版面尺寸透過 `metric()` 隨介面縮放。`assets/styles/application.qss` 根據這些設定繪製共用控制項。
+- 工具頁沿用 `ToolPage` 的可調整三欄工作區與底部輸出列。未來整合 GIF 轉換時，參數使用 `Parameters`，頁面沿用共用檔案清單、原圖與結果預覽及輸出元件。批次的主要動作放在右下方。
+- 功能圖示使用 `app/widgets/icons.py` 的單色線條 SVG。純圖示按鈕提供工具提示及無障礙名稱。工具列與側邊欄以分隔線區分，藍色用於選取、焦點與主要動作。[Apple HIG 側邊欄](https://developer.apple.com/design/human-interface-guidelines/sidebars) · [工具列](https://developer.apple.com/design/human-interface-guidelines/toolbars) · [深色模式](https://developer.apple.com/design/human-interface-guidelines/dark-mode)
+
 ## 開發與測試
 
 ```powershell

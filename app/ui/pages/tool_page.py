@@ -9,11 +9,11 @@ from app.ui.pages.convert import ConvertParameters
 from app.ui.pages.information import InformationParameters
 from app.ui.pages.rename import RenameParameters
 from app.ui.pages.resize import ResizeParameters
-from app.widgets.common import WorkspaceSplitter, card, scroll_area
+from app.widgets.common import WorkspaceSplitter, scroll_area, section
 from app.widgets.file_list import FileList
 from app.widgets.output import OutputPanel
 from app.widgets.preview import Preview
-from app.config.metrics import GAP, metric
+from app.config.metrics import metric
 from app.core.codecs import input_suffixes
 
 
@@ -50,18 +50,18 @@ class ToolPage(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        metric(layout, "setSpacing", GAP)
+        layout.setSpacing(0)
         self.splitter = WorkspaceSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(self.files)
         self.splitter.addWidget(self.preview)
-        panel, settings_layout = card("圖片資訊" if self.key == "info" else "參數設定")
-        metric(panel, "setMinimumWidth", 258)
+        panel, settings_layout = section("圖片資訊" if self.key == "info" else "參數設定")
+        metric(panel, "setMinimumWidth", 242)
         settings_layout.addWidget(scroll_area(self.parameters))
         self.splitter.addWidget(panel)
-        self.splitter.setStretchFactor(0, 4)
-        self.splitter.setStretchFactor(1, 4)
+        self.splitter.setStretchFactor(0, 3)
+        self.splitter.setStretchFactor(1, 5)
         self.splitter.setStretchFactor(2, 3)
-        self.splitter.setSizes([345, 320, 315])
+        self.splitter.setSizes([345, 390, 285])
         self.columns = scroll_area(self.splitter)
         self.columns.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         layout.addWidget(self.columns, 1)

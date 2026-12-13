@@ -16,7 +16,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 
 from app.application import configure_application
-from app.config.metrics import ZOOM_LEVELS
+from app.config.metrics import TITLE_PT, ZOOM_LEVELS
 from app.config.settings import Settings
 from app.core.conversion import convert_image
 from app.integration.clipboard import set_clipboard_image
@@ -228,7 +228,7 @@ class InterfaceTests(unittest.TestCase):
         self.app.processEvents()
         self.assertGreater(self.window.sidebar.links["settings"].height(), original_button)
         self.assertGreater(self.window.sidebar.links["settings"].iconSize().width(), original_icon)
-        self.assertAlmostEqual(self.window.title.font().pointSizeF(), 39)
+        self.assertAlmostEqual(self.window.title.font().pointSizeF(), TITLE_PT * 1.5)
         self.window.save()
         self.assertEqual(Settings(self.settings_path).data["zoom"], 150)
 
@@ -462,6 +462,19 @@ class InterfaceTests(unittest.TestCase):
         self.assertTrue(drop.isAccepted())
         self.assertFalse(target.property("dragging"))
         self.assertEqual(page.files.model.entries[0].path, image)
+
+        self.app.processEvents()
+        self.assertTrue(page.files.table.isVisible())
+        next_image = self.image("second.png")
+        mime.setUrls([QUrl.fromLocalFile(str(next_image))])
+        target = page.files.table.viewport()
+        enter = QDragEnterEvent(QPoint(10, 10), action, mime, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        self.app.sendEvent(target, enter)
+        self.assertTrue(enter.isAccepted())
+        drop = QDropEvent(QPointF(10, 10), action, mime, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        self.app.sendEvent(target, drop)
+        self.assertTrue(drop.isAccepted())
+        self.assertEqual([entry.path for entry in page.files.model.entries], [image, next_image])
 
     def test_rename_preview(self):
         paths = [str(self.image(name)) for name in ("a.png", "b.png", "c.png")]

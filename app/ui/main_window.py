@@ -2,13 +2,15 @@ import sys
 from copy import deepcopy
 
 from PySide6.QtCore import QByteArray, Qt, QThreadPool, QTimer
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QButtonGroup, QHBoxLayout, QLabel, QMainWindow, QSizePolicy, QStackedWidget, QToolButton,
+    QApplication, QButtonGroup, QHBoxLayout, QMainWindow, QSizePolicy, QStackedWidget, QToolButton,
     QVBoxLayout, QWidget,
 )
 
-from app.config.metrics import CONTROL, GAP, ICON, NAV_HEIGHT, SIDEBAR, metric, refresh_metrics, scaled
+from app.config.metrics import (
+    CONTROL, ICON, NAV_HEIGHT, PADDING, SIDEBAR, SIDEBAR_COMPACT, SIDEBAR_THRESHOLD, SMALL_GAP,
+    TIGHT_GAP, metric, refresh_metrics, scaled,
+)
 from app.config.settings import VERSION
 from app.config.theme import apply_theme
 from app.ui.pages.settings_page import SettingsPage
@@ -17,9 +19,8 @@ from app.ui.pages.processing_page import ImageProcessingPage
 from app.ui.pages.information_page import InformationPage
 from app.ui.pages.rename_page import RenamePage
 from app.ui.window_actions import WindowActions
-from app.utils.paths import ASSETS
 from app.widgets.common import label, line, scroll_area, tool_button
-from app.widgets.icons import icon
+from app.widgets.icons import refresh_icons, set_icon
 from app.widgets.preview_cache import PreviewCache
 
 
@@ -40,38 +41,31 @@ class Sidebar(QWidget):
         self.links = {}
         self.compact = None
         self.layout = QVBoxLayout(self)
-        metric(self.layout, "setContentsMargins", 11, 16, 11, 12)
-        metric(self.layout, "setSpacing", 4)
+        metric(self.layout, "setContentsMargins", SMALL_GAP, SMALL_GAP, SMALL_GAP, SMALL_GAP)
+        metric(self.layout, "setSpacing", TIGHT_GAP)
         brand_row = QHBoxLayout()
-        metric(brand_row, "setSpacing", 7)
-        brand_row.setContentsMargins(2, 0, 0, 0)
-        mark = QLabel()
-        mark.setPixmap(QPixmap(str(ASSETS / "icons" / "icon.png")))
-        mark.setScaledContents(True)
-        metric(mark, "setFixedSize", 32, 32)
-        brand_row.addWidget(mark)
+        metric(brand_row, "setSpacing", TIGHT_GAP)
         self.brand = label("Image Toolbox", "brand")
+        metric(self.brand, "setIndent", SMALL_GAP)
         brand_row.addWidget(self.brand, 1)
-        self.collapse = tool_button("sidebar", "收合或展開導覽列", "#b3c6e6")
+        self.collapse = tool_button("sidebar", "收合或展開導覽列")
         self.collapse.setObjectName("collapse")
         metric(self.collapse, "setFixedSize", CONTROL, CONTROL)
         self.collapse.clicked.connect(toggle)
         brand_row.addWidget(self.collapse)
-        self.logo = mark
         self.layout.addLayout(brand_row)
-        metric(self.brand, "setMinimumHeight", NAV_HEIGHT)
-        self.layout.addWidget(line("sidebarLine"))
+        self.layout.addWidget(line())
         links = QWidget()
         self.links_layout = QVBoxLayout(links)
         self.links_layout.setContentsMargins(0, 0, 0, 0)
-        metric(self.links_layout, "setSpacing", 4)
+        metric(self.links_layout, "setSpacing", TIGHT_GAP)
         self.layout.addWidget(scroll_area(links), 1)
         for tool in TOOLS:
             self.links_layout.addWidget(self.add_link(tool.key, tool.title, tool.icon, navigate))
         self.links_layout.addStretch()
-        self.layout.addWidget(line("sidebarLine"))
+        self.layout.addWidget(line())
         self.layout.addWidget(self.add_link("settings", "設定", "settings", navigate))
-        self.version = label(VERSION, "version")
+        self.version = label(VERSION, "muted")
         self.version.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.version.setToolTip(f"Image Toolbox {VERSION}")
         self.layout.addWidget(self.version)
@@ -82,7 +76,7 @@ class Sidebar(QWidget):
         control.setText(title)
         control.setAccessibleName(title)
         control.setToolTip(title)
-        control.setIcon(icon(glyph, "#bbcef0"))
+        set_icon(control, glyph, "accent")
         metric(control, "setIconSize", ICON, ICON)
         control.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         control.setCheckable(True)
@@ -99,8 +93,8 @@ class Sidebar(QWidget):
             return
         self.compact = compact
         self.brand.setVisible(not compact)
-        self.logo.setVisible(not compact)
-        metric(self, "setFixedWidth", 74 if compact else SIDEBAR)
+        self.version.setVisible(not compact)
+        metric(self, "setFixedWidth", SIDEBAR_COMPACT if compact else SIDEBAR)
         for control in self.links.values():
             control.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             control.setProperty("compact", compact)
@@ -126,6 +120,7 @@ class MainWindow(QMainWindow):
         self.active_key = ""
         self.saving = True
         self.dark = False
+        self.theme_choice = None
         QApplication.instance().setProperty("interfaceZoom", self.settings.data["zoom"])
         self.setWindowTitle("Image Toolbox")
         self.setMinimumSize(800, 555)
@@ -141,27 +136,27 @@ class MainWindow(QMainWindow):
         workspace.setObjectName("workspace")
         workspace.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         body = WorkspaceLayout(workspace)
-        metric(body, "setContentsMargins", 20, 18, 20, 18)
-        metric(body, "setSpacing", GAP)
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(0)
         self.workspace_scroll = scroll_area(workspace)
         self.workspace_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         outer.addWidget(self.workspace_scroll, 1)
         self.setCentralWidget(root)
 
-        header = QHBoxLayout()
-        titles = QVBoxLayout()
-        metric(titles, "setSpacing", 4)
+        toolbar = QWidget()
+        toolbar.setObjectName("toolbar")
+        toolbar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        header = QHBoxLayout(toolbar)
+        metric(header, "setContentsMargins", PADDING, SMALL_GAP, PADDING, SMALL_GAP)
+        metric(header, "setSpacing", SMALL_GAP)
         self.title = label("", "pageTitle")
-        self.description = label("", "muted", True)
-        titles.addWidget(self.title)
-        titles.addWidget(self.description)
-        header.addLayout(titles, 1)
+        header.addWidget(self.title, 1)
         self.actions.add_header(header)
         self.theme_button = tool_button("moon", "切換深色模式")
         metric(self.theme_button, "setFixedSize", CONTROL, CONTROL)
         self.theme_button.clicked.connect(self.toggle_theme)
-        header.addWidget(self.theme_button, 0, Qt.AlignmentFlag.AlignTop)
-        body.addLayout(header)
+        header.addWidget(self.theme_button)
+        body.addWidget(toolbar)
         self.stack = QStackedWidget()
         body.addWidget(self.stack, 1)
         self.warning = label("設定無法儲存。請確認目前帳戶可寫入應用程式設定資料夾。", "muted", True)
@@ -180,7 +175,9 @@ class MainWindow(QMainWindow):
         self.save_timer.setSingleShot(True)
         self.save_timer.setInterval(350)
         self.save_timer.timeout.connect(self.save)
-        QApplication.styleHints().colorSchemeChanged.connect(self.system_theme_changed)
+        QApplication.styleHints().colorSchemeChanged.connect(
+            self.system_theme_changed, Qt.ConnectionType.QueuedConnection
+        )
         self.refresh_theme()
         if self.settings.data["geometry"]:
             self.restoreGeometry(QByteArray.fromBase64(self.settings.data["geometry"].encode("ascii", "ignore")))
@@ -191,7 +188,7 @@ class MainWindow(QMainWindow):
         if key == "settings":
             self.settings_page.load(self.settings.data)
             self.title.setText("設定")
-            self.description.setText(
+            description = (
                 "管理介面偏好、預設輸出與 Windows 桌面捷徑。" if sys.platform == "win32"
                 else "管理介面偏好、預設輸出與常用預設集。"
             )
@@ -209,7 +206,9 @@ class MainWindow(QMainWindow):
                 self.restore_splitters(key, page)
             page = self.pages[key]
             self.title.setText(tool.title)
-            self.description.setText(tool.description)
+            description = tool.description
+        self.title.setToolTip(description)
+        self.title.setAccessibleDescription(description)
         self.active_key = key
         self.stack.setCurrentWidget(page)
         self.sidebar.links[key].setChecked(True)
@@ -221,6 +220,7 @@ class MainWindow(QMainWindow):
             stored = state.get(name) if isinstance(state, dict) else None
             if isinstance(stored, str):
                 splitter.restoreState(QByteArray.fromBase64(stored.encode("ascii", "ignore")))
+                splitter.setHandleWidth(scaled(SMALL_GAP))
             splitter.splitterMoved.connect(self.queue_save)
 
     def toggle_sidebar(self):
@@ -229,7 +229,7 @@ class MainWindow(QMainWindow):
         self.queue_save()
 
     def update_sidebar(self):
-        narrow = self.width() < scaled(1010)
+        narrow = self.width() < scaled(SIDEBAR_THRESHOLD)
         self.sidebar.set_compact(self.settings.data["collapsed"] or narrow)
         self.sidebar.collapse.setEnabled(not narrow)
         self.sidebar.collapse.setToolTip("窄視窗會自動收合導覽列" if narrow else "收合或展開導覽列")
@@ -249,17 +249,25 @@ class MainWindow(QMainWindow):
 
     def refresh_theme(self):
         choice = self.settings.data["theme"]
-        scheme = QApplication.styleHints().colorScheme()
+        hints = QApplication.styleHints()
+        if choice != self.theme_choice:
+            self.theme_choice = choice
+            # Keep the platform window appearance in sync with the widget palette.
+            hints.setColorScheme({
+                "system": Qt.ColorScheme.Unknown, "dark": Qt.ColorScheme.Dark,
+            }.get(choice, Qt.ColorScheme.Light))
+        scheme = hints.colorScheme()
         self.dark = choice == "dark" or (choice == "system" and scheme == Qt.ColorScheme.Dark)
         apply_theme(QApplication.instance(), self.dark, self.settings.data["zoom"])
         refresh_metrics(self)
+        refresh_icons(self)
         self.update_sidebar()
         self.settings_page.update_columns()
         for page in self.pages.values():
             page.files.update_toolbar()
         self.apply_native_title()
         action = "切換淺色模式" if self.dark else "切換深色模式"
-        self.theme_button.setIcon(icon("sun" if self.dark else "moon"))
+        set_icon(self.theme_button, "sun" if self.dark else "moon")
         self.theme_button.setToolTip(action)
         self.theme_button.setAccessibleName(action)
 
@@ -270,7 +278,8 @@ class MainWindow(QMainWindow):
             set_title_dark(int(self.winId()), self.dark)
 
     def system_theme_changed(self, _scheme):
-        if self.settings.data["theme"] == "system":
+        system_dark = QApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
+        if self.settings.data["theme"] == "system" and self.dark != system_dark:
             self.refresh_theme()
 
     def toggle_theme(self):

@@ -2,9 +2,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QMessageBox, QProgressBar
+from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QMessageBox, QProgressBar, QSizePolicy
 
-from app.widgets.common import button, card, label, line
+from app.widgets.common import button, label, section
 from app.config.metrics import SMALL_GAP, metric
 
 
@@ -32,7 +32,8 @@ def folder_field(parent, value="", prompt="選擇輸出資料夾"):
 class OutputPanel:
     def __init__(self, parent, output, output_changed):
         self.entry = None
-        self.widget, layout = card()
+        self.widget, layout = section(role="output")
+        metric(layout, "setSpacing", SMALL_GAP)
         row, self.field = folder_field(parent, output)
         self.location_widgets = [row.itemAt(i).widget() for i in range(row.count())]
         self.source_only = False
@@ -48,24 +49,24 @@ class OutputPanel:
         self.open.clicked.connect(lambda: self.open_folder(parent))
         row.addWidget(self.open)
         layout.addLayout(row)
-        layout.addWidget(line())
         actions = self.actions = QHBoxLayout()
         metric(actions, "setSpacing", SMALL_GAP)
-        actions.addWidget(label("處理進度", "muted"))
         progress = self.progress = QProgressBar()
         progress.setRange(0, 100)
         progress.setValue(0)
         progress.setTextVisible(False)
         progress.setAccessibleName("整體處理進度")
         progress.setToolTip("已完成 0 個檔案")
-        metric(progress, "setFixedHeight", 10)
+        progress.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        metric(progress, "setMinimumWidth", 36)
+        metric(progress, "setFixedHeight", 6)
         actions.addWidget(progress, 1)
         self.counts = label("成功 0　失敗 0　略過 0", "muted")
         actions.addWidget(self.counts)
         cancel = self.cancel = button("取消處理")
         cancel.setEnabled(False)
         self.start = button("開始處理", primary=True)
-        metric(self.start, "setMinimumWidth", 108)
+        metric(self.start, "setMinimumWidth", 96)
         self.start.setEnabled(False)
         self.start.setToolTip("處理清單內全部圖片")
         actions.addWidget(cancel)
