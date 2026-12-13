@@ -5,9 +5,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from app.widgets.common import WorkspaceSplitter, card, label
+from app.widgets.common import WorkspaceSplitter, label, section
 from app.widgets.icons import icon
-from app.config.metrics import metric, scaled
+from app.config.metrics import SMALL_GAP, TABLE_ROW, TIGHT_GAP, metric, scaled
 
 
 class PreviewCanvas(QFrame):
@@ -30,7 +30,8 @@ class PreviewCanvas(QFrame):
     def image_rect(self):
         if self.image.isNull():
             return QRectF()
-        area = QRectF(self.rect()).adjusted(12, 12, -12, -12)
+        inset = scaled(SMALL_GAP)
+        area = QRectF(self.rect()).adjusted(inset, inset, -inset, -inset)
         pixels = self.source if not self.source.isEmpty() else self.image.size()
         size = pixels.scaled(area.size().toSize(), Qt.AspectRatioMode.KeepAspectRatio)
         return QRectF(QPointF(area.center().x() - size.width() / 2, area.center().y() - size.height() / 2), size)
@@ -41,31 +42,36 @@ class PreviewCanvas(QFrame):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         if self.image.isNull():
-            center = self.rect().center()
-            size = scaled(30)
-            icon("image").paint(painter, QRect(center.x() - size // 2, center.y() - size - scaled(2), size, size))
+            size, gap = scaled(24), scaled(TIGHT_GAP)
+            inset = scaled(SMALL_GAP)
+            area = self.rect().adjusted(inset, inset, -inset, -inset)
+            flags = Qt.AlignmentFlag.AlignHCenter | Qt.TextFlag.TextWordWrap
+            text_height = painter.boundingRect(area, flags, self.message).height()
+            top = max(area.top(), area.center().y() - (size + gap + text_height) // 2)
+            icon("image", "subtle_glyph").paint(painter, QRect(area.center().x() - size // 2, top, size, size))
             painter.setPen(self.palette().color(QPalette.ColorRole.PlaceholderText))
-            painter.drawText(self.rect().adjusted(10, center.y() + 6, -10, -5),
-                             Qt.AlignmentFlag.AlignHCenter | Qt.TextFlag.TextWordWrap, self.message)
+            painter.drawText(QRect(area.left(), top + size + gap, area.width(), text_height), flags, self.message)
             return
         target = self.image_rect()
         self.paint_checkerboard(painter, target)
         painter.drawImage(target, self.image)
+
     def paint_checkerboard(self, painter, target):
-        tile = 10
+        tile = scaled(SMALL_GAP)
         painter.save()
         painter.setClipRect(target)
-        painter.fillRect(target, self.palette().color(QPalette.ColorRole.Base))
-        shade = self.palette().color(QPalette.ColorRole.AlternateBase)
+        painter.fillRect(target, self.palette().color(QPalette.ColorRole.Light))
+        shade = self.palette().color(QPalette.ColorRole.Dark)
         for row, y in enumerate(range(int(target.top()), int(target.bottom()) + 1, tile)):
             for x in range(int(target.left()) + (row % 2) * tile, int(target.right()) + 1, tile * 2):
                 painter.fillRect(QRect(x, y, tile, tile), shade)
         painter.restore()
 
+
 class Preview(QWidget):
     def __init__(self, mode, parent=None):
         super().__init__(parent)
-        self.setMinimumWidth(184)
+        metric(self, "setMinimumWidth", 186)
         self.entry = None
         self.source_size = QSize()
         outer = QVBoxLayout(self)
@@ -73,7 +79,7 @@ class Preview(QWidget):
         split = WorkspaceSplitter(Qt.Orientation.Vertical)
         self.splitter = split
         outer.addWidget(split)
-        original, original_layout = card("原始預覽")
+        original, original_layout = section("原始預覽")
         self.canvas = PreviewCanvas()
         original_layout.addWidget(self.canvas, 1)
         self.details = label("尚未選取檔案", "muted", True)
@@ -81,7 +87,7 @@ class Preview(QWidget):
         split.addWidget(original)
 
         title = "更名前後對照" if mode == "rename" else "處理結果"
-        result, result_layout = card(title)
+        result, result_layout = section(title)
         if mode == "rename":
             self.names = self.rename_table()
             result_layout.addWidget(self.names)
@@ -95,15 +101,15 @@ class Preview(QWidget):
             result_layout.addWidget(self.result_details)
         split.addWidget(result)
         split.setStretchFactor(0, 3)
-        split.setStretchFactor(1, 1 if mode != "rename" else 2)
-        split.setSizes([370, 158 if mode != "rename" else 220])
+        split.setStretchFactor(1, 2)
+        split.setSizes([320, 225])
 
     def rename_table(self):
         table = QTableWidget(0, 2)
         table.setHorizontalHeaderLabels(("原始名稱", "預覽名稱"))
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         table.verticalHeader().hide()
-        metric(table.verticalHeader(), "setDefaultSectionSize", 38)
+        metric(table.verticalHeader(), "setDefaultSectionSize", TABLE_ROW)
         table.setAlternatingRowColors(True)
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         table.setShowGrid(False)

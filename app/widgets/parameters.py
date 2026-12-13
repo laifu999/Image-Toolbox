@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.widgets.common import label, line
-from app.config.metrics import GAP, SMALL_GAP, metric
+from app.config.metrics import SMALL_GAP, TIGHT_GAP, metric
 
 
 def combo(values, current=None):
@@ -47,15 +47,16 @@ class CheckboxCaption(QLabel):
 class Parameters(QWidget):
     changed = Signal()
 
-    def __init__(self):
+    def __init__(self, *, inline_labels=False):
         super().__init__()
+        self.inline_labels = inline_labels
         self.fields = {}
         self.rows = {}
         self.captions = {}
         self.restoring = False
         self.form = QVBoxLayout(self)
-        metric(self.form, "setContentsMargins", 0, 0, 5, 3)
-        metric(self.form, "setSpacing", GAP)
+        metric(self.form, "setContentsMargins", 0, 0, TIGHT_GAP, TIGHT_GAP)
+        metric(self.form, "setSpacing", SMALL_GAP)
         self.form.setSizeConstraint(QVBoxLayout.SizeConstraint.SetMinimumSize)
 
     def section(self, title):
@@ -69,14 +70,15 @@ class Parameters(QWidget):
 
     def field_row(self, field, name, title):
         row = QWidget()
-        layout = QVBoxLayout(row)
+        layout = QHBoxLayout(row) if self.inline_labels else QVBoxLayout(row)
         layout.setContentsMargins(0, 0, 0, 0)
-        metric(layout, "setSpacing", 5)
+        metric(layout, "setSpacing", TIGHT_GAP)
         caption = label(title, "muted", True)
         caption.setBuddy(field)
         self.captions[name] = caption
-        layout.addWidget(caption)
-        layout.addWidget(self.bind(field, name, title))
+        stretch = 1 if self.inline_labels else 0
+        layout.addWidget(caption, stretch)
+        layout.addWidget(self.bind(field, name, title), stretch)
         self.rows[name] = row
         return row
 
@@ -93,13 +95,14 @@ class Parameters(QWidget):
 
     def check(self, name, title, checked=False):
         field = QCheckBox()
+        field.setProperty("indicatorOnly", True)
         field.setChecked(checked)
         self.bind(field, name, title)
         row = QWidget()
         layout = QHBoxLayout(row)
         layout.setContentsMargins(0, 0, 0, 0)
         metric(layout, "setSpacing", SMALL_GAP)
-        layout.addWidget(field, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(field, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(CheckboxCaption(title, field), 1)
         self.form.addWidget(row)
         self.rows[name] = row

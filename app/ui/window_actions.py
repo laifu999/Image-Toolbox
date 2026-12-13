@@ -59,12 +59,13 @@ class WindowActions(QObject):
         QApplication.instance().installEventFilter(self)
 
     def add_header(self, layout):
-        self.paste_button = button("從剪貼簿匯入")
-        self.copy_button = button("複製結果圖片")
+        self.paste_button = button("從剪貼簿匯入", "clipboard")
+        self.copy_button = button("複製結果圖片", "copy")
         self.paste_button.clicked.connect(self.paste)
         self.copy_button.clicked.connect(self.copy)
-        layout.addWidget(self.paste_button, 0, Qt.AlignmentFlag.AlignTop)
-        layout.addWidget(self.copy_button, 0, Qt.AlignmentFlag.AlignTop)
+        for action in (self.paste_button, self.copy_button):
+            action.setObjectName("toolbarAction")
+            layout.addWidget(action)
 
     def page(self):
         return self.window.pages.get(self.window.active_key)

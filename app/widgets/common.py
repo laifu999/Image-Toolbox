@@ -1,11 +1,12 @@
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSplitter, QSplitterHandle,
+    QFrame, QGridLayout, QLabel, QPushButton, QScrollArea, QSplitter, QSplitterHandle,
     QToolButton, QVBoxLayout,
 )
 
-from app.widgets.icons import icon
-from app.config.metrics import GAP, ICON, PADDING, metric
+from app.widgets.icons import icon, set_icon
+from app.config.metrics import GAP, ICON, PADDING, SMALL_GAP, metric
 
 
 def label(text, role="", wrap=False):
@@ -20,17 +21,17 @@ def label(text, role="", wrap=False):
 def button(text, image=None, primary=False):
     widget = QPushButton(text)
     if image:
-        widget.setIcon(icon(image))
+        set_icon(widget, image)
         metric(widget, "setIconSize", ICON, ICON)
     if primary:
         widget.setObjectName("primary")
     return widget
 
 
-def tool_button(name, description, color="#7189af"):
+def tool_button(name, description):
     widget = QToolButton()
     widget.setObjectName("square")
-    widget.setIcon(icon(name, color))
+    set_icon(widget, name)
     metric(widget, "setIconSize", ICON, ICON)
     widget.setToolTip(description)
     widget.setAccessibleName(description)
@@ -41,19 +42,18 @@ def tool_button(name, description, color="#7189af"):
 class IconLabel(QLabel):
     def __init__(self, glyph, size=ICON):
         super().__init__()
-        self.glyph = icon(glyph)
+        self.glyph = glyph
         metric(self, "setFixedSize", size, size)
 
     def paintEvent(self, event):
-        from PySide6.QtGui import QPainter
-
         painter = QPainter(self)
-        self.glyph.paint(painter, self.rect())
+        icon(self.glyph, "subtle_glyph").paint(painter, self.rect())
 
 
-def card(title=None, *, margin=PADDING):
+def section(title=None, *, margin=PADDING, role=""):
     widget = QFrame()
-    widget.setObjectName("card")
+    if role:
+        widget.setObjectName(role)
     layout = QVBoxLayout(widget)
     metric(layout, "setContentsMargins", margin, margin, margin, margin)
     metric(layout, "setSpacing", GAP)
@@ -81,7 +81,7 @@ class WorkspaceSplitter(QSplitter):
     def __init__(self, orientation, parent=None):
         super().__init__(orientation, parent)
         self.setChildrenCollapsible(False)
-        metric(self, "setHandleWidth", 12)
+        metric(self, "setHandleWidth", SMALL_GAP)
 
     def createHandle(self):
         return SplitterGrip(self.orientation(), self)
@@ -90,11 +90,16 @@ class WorkspaceSplitter(QSplitter):
 class SplitterGrip(QSplitterHandle):
     def __init__(self, orientation, parent):
         super().__init__(orientation, parent)
-        layout = QHBoxLayout(self)
+        layout = QGridLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         grip = QFrame()
         grip.setObjectName("grip")
-        metric(grip, "setFixedSize", *((3, 32) if orientation == Qt.Orientation.Horizontal else (32, 3)))
+        if orientation == Qt.Orientation.Horizontal:
+            grip.setFixedWidth(1)
+            alignment = Qt.AlignmentFlag.AlignHCenter
+        else:
+            grip.setFixedHeight(1)
+            alignment = Qt.AlignmentFlag.AlignVCenter
         grip.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        layout.addWidget(grip, 0, Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(grip, 0, 0, alignment)
         self.setToolTip("拖曳調整區域大小")
