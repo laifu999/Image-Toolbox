@@ -7,7 +7,7 @@ from PySide6.QtCore import QSettings, QStandardPaths
 from app.config.metrics import ZOOM_LEVELS
 from app.core.codecs import output_formats
 
-VERSION = "v1.0.0-rc1"
+VERSION = "v1.1.0"
 OUTPUT_FORMATS = output_formats()
 TOOL_KEYS = frozenset({"convert", "compress", "resize", "rename", "info"})
 DEFAULTS = {

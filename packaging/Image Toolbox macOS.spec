@@ -38,7 +38,7 @@ app = BUNDLE(
     name="Image Toolbox.app",
     icon=str(artwork),
     bundle_identifier="com.imagetoolbox.desktop",
-    version="1.0.0",
+    version="1.1.0",
     info_plist={
         "CFBundleDisplayName": "Image Toolbox",
         "LSMinimumSystemVersion": "13.0",

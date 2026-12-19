@@ -1,8 +1,8 @@
-# Image Toolbox v1.0.0-rc1
+# Image Toolbox v1.1.0
 
-Image Toolbox 是 Windows 11 與 Apple Silicon macOS 的繁體中文離線圖片工具。現有六個頁面為圖片格式轉換、圖片壓縮、尺寸調整、批次重新命名、圖片資訊與設定。
+Image Toolbox 是 Windows 11 與 Apple Silicon macOS 的繁體中文離線圖片工具。現有七個頁面為圖片格式轉換、圖片壓縮、尺寸調整、批次重新命名、圖片資訊、動圖轉換與設定。
 
-這是待人工驗收的候選版本。版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。
+版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## MacBook Air M1
 
@@ -211,7 +211,7 @@ $env:QT_QPA_PLATFORM = 'offscreen:configfile=tests/offscreen.json'
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-核心測試涵蓋實際 HEVC、16-bit 灰階、HDR 保護、多頁 TIFF、ICO 尺寸、JPG／WebP 畫質、PNG 像素一致性、大小目標、尺寸／DPI、ICC／EXIF 及安全輸出。Qt 測試驗證六個頁面、不同縮放、批次、取消、實際輸出預覽和處理時的介面回應。
+核心測試涵蓋實際 HEVC、16-bit 灰階、HDR 保護、多頁 TIFF、ICO 尺寸、JPG／WebP 畫質、PNG 像素一致性、大小目標、尺寸／DPI、ICC／EXIF 及安全輸出。Qt 測試驗證七個頁面、不同縮放、批次、取消、實際輸出預覽和處理時的介面回應。
 
 Phase 2C 回歸保留既有 31 項測試，另涵蓋組合命名、循環與失敗回復、復原防護、剪貼簿、實際格式辨識、GPS 與 EXIF 處理、ICC 和方向驗證。公開相機樣本測試可以選擇啟用，本機工具執行期間全程離線。
 
