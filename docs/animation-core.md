@@ -38,6 +38,7 @@ macOS 使用原生 3.11 與可獨立執行的 ARM64 FFmpeg／FFprobe 8.1.x 同�
 
 ## 第三方來源與校驗
 
+- 安裝指令供本機使用。若要隨軟體附帶編解碼器或工具組，請先確認[第三方授權與發布範圍](../THIRD_PARTY_NOTICES.md)。
 - Windows FFmpeg／FFprobe 為 [Gyan 8.1.2 essentials x64](https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2)。ZIP SHA-256 為 `db580001caa24ac104c8cb856cd113a87b0a443f7bdf47d8c12b1d740584a2ec`。工具組附 GPL 第 3 版授權文件。其原始碼版本及組態見發行頁與 FFmpeg 的版本輸出。macOS 工具的授權依選定建置的組態及其附帶文件。 [FFmpeg 原始碼與簽章](https://ffmpeg.org/download.html) · [FFmpeg 授權](https://ffmpeg.org/legal.html)
 - PyAV 採 BSD-3-Clause；wheel 包含 FFmpeg 共享程式庫及其授權資訊。NumPy 專案採 BSD-3-Clause，其 wheel 也包含第三方授權。PyPI 檔案頁有各平台 wheel 的 SHA-256，可先用 `pip download --only-binary=:all:` 取得目標 wheel 再核對。 [PyAV 18.1.1](https://pypi.org/project/av/18.1.1/#files) · [NumPy 2.4.6](https://pypi.org/project/numpy/2.4.6/#files)
 

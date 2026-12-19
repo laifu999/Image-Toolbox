@@ -22,7 +22,7 @@
 
 ### 在 Windows 建置本機安裝包
 
-於完整 Git 工作目錄執行下列指令。產物在 dist，採原始碼安裝方式，需另備 Python。建置不會發布、改版號或上傳。
+於完整 Git 工作目錄執行下列指令。打包只讀取目前 HEAD 提交內的程式與清單指定檔案，不包含本機未提交的內容。發布前請依 [安全性說明](../SECURITY.md) 核對提交、封裝內容與授權。產物在 dist，採原始碼安裝方式，需另備 Python。建置不會發布、改版號或上傳。
 
 ```powershell
 .\.venv\Scripts\python.exe -B packaging\build_windows.py

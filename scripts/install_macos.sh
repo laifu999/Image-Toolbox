@@ -14,17 +14,17 @@ fi
 
 python=${PYTHON311:-python3.11}
 check_python='import platform, sys; sys.exit(0 if sys.version_info[:2] == (3, 11) and platform.machine() == "arm64" else 1)'
-if ! "$python" -c "$check_python"; then
+if ! "$python" -I -c "$check_python"; then
     echo "Install native ARM64 Python 3.11 or set PYTHON311 to its executable." >&2
     exit 1
 fi
 venv="$root/.venv-macos"
 if [ ! -x "$venv/bin/python" ]; then
-    "$python" -m venv "$venv"
+    "$python" -I -m venv "$venv"
 fi
-if ! "$venv/bin/python" -c "$check_python"; then
+if ! "$venv/bin/python" -I -c "$check_python"; then
     echo "The existing .venv-macos uses the wrong Python version or architecture. Move it aside and retry." >&2
     exit 1
 fi
-"$venv/bin/python" -m pip install --only-binary=:all: -r "$root/requirements.txt"
-"$venv/bin/python" -m pip check
+"$venv/bin/python" -I -m pip --isolated install --index-url https://pypi.org/simple --only-binary=:all: -r "$root/requirements.txt"
+"$venv/bin/python" -I -m pip check

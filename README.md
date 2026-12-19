@@ -2,7 +2,13 @@
 
 Image Toolbox 是 Windows 11 與 Apple Silicon macOS 的繁體中文離線圖片工具。頁面包含圖片格式轉換、圖片壓縮、尺寸調整、批次重新命名、圖片資訊、動圖轉換、PDF 轉 Markdown、透明背景處理與設定。PDF 本機解析擴充功能目前提供 Windows x64 安裝，macOS ARM64 仍待驗證。
 
-版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。
+版本摘要請見 [CHANGELOG.md](CHANGELOG.md)。安裝與問題回報請見 [SECURITY.md](SECURITY.md)。
+
+## 使用與第三方授權
+
+本專案提供原始碼和安裝腳本。請從原始儲存庫取得檔案，在新的私人資料夾使用一般使用者權限安裝。首次安裝需要網路，請勿執行來路不明的整合包。離線處理仍有解析惡意檔案的風險。
+
+[第三方元件與發布範圍](THIRD_PARTY_NOTICES.md) 列出 Qt、影像編解碼器、FFmpeg、PDF 引擎與模型的授權。下載模型、商業使用或提供線上服務前，請先確認相應條款。此儲存庫不提供模型權重、FFmpeg 執行檔或含第三方環境的安裝包。
 
 ## 透明背景處理
 
