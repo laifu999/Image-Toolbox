@@ -19,6 +19,10 @@ analysis = Analysis(
     binaries=collect_dynamic_libs("pillow_heif"),
     datas=[
         (str(root / "assets"), "assets"),
+        (str(root / "LICENSE"), "."),
+        (str(root / "THIRD_PARTY_NOTICES.md"), "."),
+        (str(root / "requirements-animation-dev.txt"), "."),
+        (str(root / "docs/animation-core.md"), "docs"),
         (str(root / "app/core/pdf_models.json"), "app/core"),
         (str(root / "app/workers/pdf_worker.py"), "app/workers"),
         (str(root / "app/workers/pdf_local.yaml"), "app/workers"),

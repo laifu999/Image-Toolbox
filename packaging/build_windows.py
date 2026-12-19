@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
-    "SECURITY.md", "THIRD_PARTY_NOTICES.md",
+    "LICENSE", "SECURITY.md", "THIRD_PARTY_NOTICES.md", "requirements-animation-dev.txt",
     "assets/icons/check.svg", "assets/icons/down.svg", "assets/icons/up.svg",
     "assets/icons/icon.ico", "assets/icons/icon.png", "assets/styles/application.qss",
     "main.py", "install.bat", "start.bat", "start.vbs", "scripts/create_shortcut.ps1",
