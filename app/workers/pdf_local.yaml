@@ -1,0 +1,8 @@
+model:
+  source: local
+  small_backend: onnx
+  vlm:
+    engine: llama-cpp
+  onnx_device: auto
+update_check:
+  enabled: false

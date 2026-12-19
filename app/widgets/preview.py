@@ -18,6 +18,7 @@ class PreviewCanvas(QFrame):
         metric(self, "setMinimumHeight", 76)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.image = QImage()
+        self.preview_background = None
         self.source = QSize()
         self.message = "匯入檔案後可在此預覽"
 
@@ -53,7 +54,10 @@ class PreviewCanvas(QFrame):
             painter.drawText(QRect(area.left(), top + size + gap, area.width(), text_height), flags, self.message)
             return
         target = self.image_rect()
-        self.paint_checkerboard(painter, target)
+        if self.preview_background is None:
+            self.paint_checkerboard(painter, target)
+        else:
+            painter.fillRect(target, self.preview_background)
         painter.drawImage(target, self.image)
 
     def paint_checkerboard(self, painter, target):
@@ -80,6 +84,7 @@ class Preview(QWidget):
         self.splitter = split
         outer.addWidget(split)
         original, original_layout = section("原始預覽")
+        self.original_layout = original_layout
         self.canvas = PreviewCanvas()
         original_layout.addWidget(self.canvas, 1)
         self.details = label("尚未選取檔案", "muted", True)
@@ -88,6 +93,7 @@ class Preview(QWidget):
 
         title = "更名前後對照" if mode == "rename" else "處理結果"
         result, result_layout = section(title)
+        self.result_layout = result_layout
         if mode == "rename":
             self.names = self.rename_table()
             result_layout.addWidget(self.names)

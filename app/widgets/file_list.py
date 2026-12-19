@@ -194,7 +194,7 @@ class FilesTable(QTableView):
 class DropZone(QFrame):
     files_dropped = Signal(list)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, title_text="拖曳檔案或資料夾"):
         super().__init__(parent)
         self.setObjectName("drop")
         self.setAcceptDrops(True)
@@ -204,7 +204,7 @@ class DropZone(QFrame):
         layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         mark = IconLabel("upload", 26)
         layout.addWidget(mark, 0, Qt.AlignmentFlag.AlignHCenter)
-        title = label("拖曳檔案或資料夾", "subheading", True)
+        title = label(title_text, "subheading", True)
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
 
@@ -231,6 +231,9 @@ class DropZone(QFrame):
 
 
 class FileList(QWidget):
+    model_type = FileModel
+    filter_name = "圖片檔案"
+    drop_title = "拖曳檔案或資料夾"
     selected = Signal(object)
     updated = Signal()
     reordered = Signal()
@@ -239,7 +242,7 @@ class FileList(QWidget):
     def __init__(self, allowed, parent=None, reorderable=False):
         super().__init__(parent)
         self.allowed = allowed
-        self.model = FileModel(self, reorderable)
+        self.model = self.model_type(self, reorderable)
         self.reorderable = reorderable
         self.editable = True
         self.last_folder = ""
@@ -254,7 +257,7 @@ class FileList(QWidget):
         self.count = label("0 個檔案", "count")
         heading.addWidget(self.count)
         body.addLayout(heading)
-        self.drop_zone = DropZone()
+        self.drop_zone = DropZone(title_text=self.drop_title)
         self.drop_zone.files_dropped.connect(self.import_files)
         toolbar = QHBoxLayout()
         metric(toolbar, "setSpacing", SMALL_GAP)
@@ -325,7 +328,7 @@ class FileList(QWidget):
 
     def open_files(self):
         patterns = " ".join(f"*{item}" for item in sorted(self.allowed))
-        name = "圖片檔案"
+        name = self.filter_name
         paths, _ = QFileDialog.getOpenFileNames(self, "新增檔案", self.last_folder, f"{name} ({patterns})")
         if paths:
             self.last_folder = str(Path(paths[0]).parent)
@@ -399,6 +402,8 @@ class FileList(QWidget):
             item = menu.addAction(title)
             if action in ("result_folder", "copy_result"):
                 item.setEnabled(bool(entry.result and entry.result.output))
+                if action == "copy_result" and not getattr(entry.result, "copyable", True):
+                    item.setEnabled(False)
             item.triggered.connect(lambda _checked=False, key=action: self.file_action.emit(key, entry))
         menu.addSeparator()
         remove = menu.addAction("從清單移除選取項目")

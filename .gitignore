@@ -1,5 +1,7 @@
 # Local environments and settings
 .venv/
+/.mineru/
+.image-toolbox-pdf-*/
 .venv-macos/
 build/
 dist/
@@ -50,3 +52,14 @@ ImageOutput/
 
 # Locally installed FFmpeg and FFprobe
 /.media-tools/
+
+# Private handoffs, samples and local model weights
+/_mineru_handoff/
+/_transparency_handoff/
+/測試/
+*.safetensors
+*.onnx
+*.pth
+*.pt
+*.ckpt
+*.apng

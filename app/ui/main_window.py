@@ -16,10 +16,11 @@ from app.config.theme import apply_theme
 from app.ui.pages.settings_page import SettingsPage
 from app.ui.pages.tool_page import TOOLS
 from app.ui.pages.processing_page import ImageProcessingPage
+from app.ui.pages.transparency_page import TRANSPARENCY, TransparencyPage
 from app.ui.pages.information_page import InformationPage
 from app.ui.pages.rename_page import RenamePage
 from app.ui.window_actions import WindowActions
-from app.widgets.common import label, line, scroll_area, tool_button
+from app.widgets.common import button, label, line, scroll_area, tool_button
 from app.widgets.icons import refresh_icons, set_icon
 from app.widgets.preview_cache import PreviewCache
 
@@ -63,6 +64,8 @@ class Sidebar(QWidget):
         for tool in TOOLS:
             self.links_layout.addWidget(self.add_link(tool.key, tool.title, tool.icon, navigate))
         self.links_layout.addWidget(self.add_link("animation", "動圖轉換", "film", navigate))
+        self.links_layout.addWidget(self.add_link("pdf", "PDF 轉 Markdown", "document", navigate))
+        self.links_layout.addWidget(self.add_link(TRANSPARENCY.key, TRANSPARENCY.title, TRANSPARENCY.icon, navigate))
         self.links_layout.addStretch()
         self.layout.addWidget(line())
         self.layout.addWidget(self.add_link("settings", "設定", "settings", navigate))
@@ -109,6 +112,7 @@ class MainWindow(QMainWindow):
         self.settings = settings
         self.pages = {}
         self.animation_page = None
+        self.pdf_page = None
         self.actions = WindowActions(self)
         self.image_pool = QThreadPool(self)
         self.image_pool.setMaxThreadCount(1)
@@ -117,7 +121,7 @@ class MainWindow(QMainWindow):
         self.close_retry.setSingleShot(True)
         self.close_retry.setInterval(100)
         self.close_retry.timeout.connect(self.close)
-        self.tools = {tool.key: tool for tool in TOOLS}
+        self.tools = {tool.key: tool for tool in (*TOOLS, TRANSPARENCY)}
         self.cached_states = deepcopy(settings.data["pages"]) if settings.data["remember"] else {}
         self.active_key = ""
         self.saving = True
@@ -154,6 +158,12 @@ class MainWindow(QMainWindow):
         self.title = label("", "pageTitle")
         header.addWidget(self.title, 1)
         self.actions.add_header(header)
+        self.engine_status = label("● 解析引擎未就緒", "muted")
+        self.manage_engine = button("管理引擎", "settings")
+        self.manage_engine.setObjectName("toolbarAction")
+        self.manage_engine.clicked.connect(lambda: self.pdf_page.manage_engine())
+        header.addWidget(self.engine_status)
+        header.addWidget(self.manage_engine)
         self.theme_button = tool_button("moon", "切換深色模式")
         metric(self.theme_button, "setFixedSize", CONTROL, CONTROL)
         self.theme_button.clicked.connect(self.toggle_theme)
@@ -187,6 +197,8 @@ class MainWindow(QMainWindow):
         self.navigate("convert")
 
     def navigate(self, key):
+        if self.active_key == TRANSPARENCY.key and key != self.active_key:
+            self.pages[self.active_key].pause()
         if self.active_key == "animation" and key != "animation":
             self.animation_page.deactivate()
         if key == "animation":
@@ -199,6 +211,17 @@ class MainWindow(QMainWindow):
             page = self.animation_page
             self.title.setText("動圖轉換")
             description = "將選取片段轉成 GIF、APNG 或動態 WebP。"
+        elif key == "pdf":
+            if self.pdf_page is None:
+                from app.ui.pages.pdf_page import PdfPage
+
+                self.pdf_page = PdfPage(self.settings.data["output"])
+                self.pdf_page.engine_status.connect(self.engine_status.setText)
+                self.stack.addWidget(self.pdf_page)
+            page = self.pdf_page
+            page.refresh_engine()
+            self.title.setText("PDF 轉 Markdown")
+            description = "在本機依序將清單內的 PDF 轉成 Markdown、ZIP 或 JSON。"
         elif key == "settings":
             self.settings_page.load(self.settings.data)
             self.title.setText("設定")
@@ -210,7 +233,9 @@ class MainWindow(QMainWindow):
         else:
             tool = self.tools[key]
             if key not in self.pages:
-                page_type = {"info": InformationPage, "rename": RenamePage}.get(key, ImageProcessingPage)
+                page_type = {
+                    "info": InformationPage, "rename": RenamePage, TRANSPARENCY.key: TransparencyPage,
+                }.get(key, ImageProcessingPage)
                 page = page_type(tool, self.settings.data, self.image_pool, self.preview_cache)
                 page.restore(self.cached_states.get(key))
                 page.changed.connect(self.queue_save)
@@ -225,6 +250,8 @@ class MainWindow(QMainWindow):
         self.title.setAccessibleDescription(description)
         self.active_key = key
         self.stack.setCurrentWidget(page)
+        self.engine_status.setVisible(key == "pdf")
+        self.manage_engine.setVisible(key == "pdf")
         if key == "animation":
             page.activate()
         self.sidebar.links[key].setChecked(True)
@@ -285,6 +312,8 @@ class MainWindow(QMainWindow):
                 view.viewport().update()
         for page in self.pages.values():
             page.files.update_toolbar()
+        if self.pdf_page is not None:
+            self.pdf_page.files.update_toolbar()
         self.apply_native_title()
         action = "切換淺色模式" if self.dark else "切換深色模式"
         set_icon(self.theme_button, "sun" if self.dark else "moon")
@@ -399,6 +428,10 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         self.actions.launch_timer.stop()
+        if self.pdf_page is not None and not self.pdf_page.shutdown():
+            event.ignore()
+            self.close_retry.start()
+            return
         animation_releasing = False
         if self.animation_page is not None:
             self.animation_page.deactivate()

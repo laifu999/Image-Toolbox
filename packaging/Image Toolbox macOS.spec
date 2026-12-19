@@ -17,9 +17,19 @@ analysis = Analysis(
     [str(root / "main.py")],
     pathex=[str(root)],
     binaries=collect_dynamic_libs("pillow_heif"),
-    datas=[(str(root / "assets"), "assets")],
+    datas=[
+        (str(root / "assets"), "assets"),
+        (str(root / "app/core/pdf_models.json"), "app/core"),
+        (str(root / "app/workers/pdf_worker.py"), "app/workers"),
+        (str(root / "app/workers/pdf_local.yaml"), "app/workers"),
+        (str(root / "docs/mineru-engine.md"), "docs"),
+        (str(root / "docs/mineru-dependencies.md"), "docs"),
+        (str(root / "docs/MinerU-4.4.6-LICENSE.md"), "docs"),
+        (str(root / "docs/pdf-release.md"), "docs"),
+    ],
     hiddenimports=["pillow_heif"],
-    excludes=["app.integration.windows", "app.integration.explorer", "winreg"],
+    excludes=["app.integration.windows", "app.integration.explorer", "winreg",
+              "mineru", "docvortex", "torch", "onnxruntime", "mineru_llama_cpp"],
 )
 python_modules = PYZ(analysis.pure)
 executable = EXE(
@@ -38,7 +48,7 @@ app = BUNDLE(
     name="Image Toolbox.app",
     icon=str(artwork),
     bundle_identifier="com.imagetoolbox.desktop",
-    version="1.1.0",
+    version="1.2.0",
     info_plist={
         "CFBundleDisplayName": "Image Toolbox",
         "LSMinimumSystemVersion": "13.0",

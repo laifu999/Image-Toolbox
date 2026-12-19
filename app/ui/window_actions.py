@@ -83,7 +83,8 @@ class WindowActions(QObject):
         self.copy_button.setVisible(page is not None)
         if page is not None:
             entry = page.files.current_entry()
-            self.copy_button.setEnabled(bool(entry and entry.result and entry.result.output))
+            self.copy_button.setEnabled(bool(entry and entry.result and entry.result.output
+                                             and getattr(entry.result, "copyable", True)))
 
     def release_images(self):
         if self.clipboard.paths:
@@ -133,6 +134,9 @@ class WindowActions(QObject):
             if not path or not path.parent.is_dir() or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent))):
                 self.feedback("無法開啟資料夾。")
         elif action == "copy_result":
+            if not getattr(entry.result, "copyable", True):
+                self.feedback("動圖無法完整複製到圖片剪貼簿。")
+                return
             if not output or not output.is_file():
                 self.feedback("所選項目沒有可複製的輸出圖片。")
                 return

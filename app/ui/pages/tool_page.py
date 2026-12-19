@@ -37,6 +37,8 @@ TOOLS = (
 
 class ToolPage(QWidget):
     changed = Signal()
+    file_list_type = FileList
+    preview_type = Preview
 
     def __init__(self, tool, defaults):
         super().__init__()
@@ -44,8 +46,8 @@ class ToolPage(QWidget):
         self.clipboard_paths = set()
         self.parameters = tool.parameters(defaults)
         self.defaults = self.parameters.values()
-        self.files = FileList(input_suffixes(), reorderable=self.key == "rename")
-        self.preview = Preview(self.key)
+        self.files = self.file_list_type(input_suffixes(), reorderable=self.key == "rename")
+        self.preview = self.preview_type(self.key)
         self.output = OutputPanel(self, defaults["output"], self.changed.emit)
 
         layout = QVBoxLayout(self)

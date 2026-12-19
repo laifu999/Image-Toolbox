@@ -32,11 +32,16 @@ class ImageProcessingPage(ToolPage):
     def has_options(self):
         return self.parameters.format.count() > 0
 
+    def batch_options(self):
+        return self.parameters.options(self.output.field.text())
+
     def start(self):
         if self.batch is not None or not self.files.model.entries:
             return
         try:
-            options = self.parameters.options(self.output.field.text())
+            options = self.batch_options()
+            if options is None:
+                return
             self.validate_clipboard_destination(options.folder)
         except ValueError as error:
             QMessageBox.warning(self, "請檢查輸出設定", str(error))

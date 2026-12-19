@@ -364,9 +364,9 @@ class InterfaceTests(unittest.TestCase):
                 self.assertTrue(migrated.save())
                 persisted = json.loads(migrated.store.value("application", type=str))
                 self.assertNotIn("collision", persisted)
-        self.assertEqual(self.window.sidebar.version.text(), "v1.1.0")
-        self.assertEqual(self.app.applicationVersion(), "v1.1.0")
-        self.assertIn("Image Toolbox  ·  v1.1.0",
+        self.assertEqual(self.window.sidebar.version.text(), "v1.2.0")
+        self.assertEqual(self.app.applicationVersion(), "v1.2.0")
+        self.assertIn("Image Toolbox  ·  v1.2.0",
                       [label.text() for label in page.findChildren(QLabel)])
 
     def test_preview_caches_and_queues_are_bounded_on_repeated_import(self):

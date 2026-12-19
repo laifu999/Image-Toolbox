@@ -8,6 +8,11 @@ from PySide6.QtWidgets import QApplication, QWidget
 from app.config.theme import colors_for
 
 PATHS = {
+    "eraser": '<path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3ZM7 9l8 8m-4 4h10"/>',
+    "pipette": '<path d="m14 6 3-3a3 3 0 0 1 4 4l-3 3m-6-6 8 8M13 7 4 16l-1 5 5-1 9-9"/>',
+    "document": '<path d="M5 3h9l5 5v13H5zM14 3v5h5M9 12h6m-6 4h6"/>',
+    "previous": '<path d="m15 6-6 6 6 6"/>',
+    "next": '<path d="m9 6 6 6-6 6"/>',
     "convert": '<path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4 4-4-4 4-4"/>',
     "compress": '<path d="M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5M9 12h6"/>',
     "resize": '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 14 6-6m-5 0h5v5M3 16h5v5"/>',
